@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Segoe UI", ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  --color-brand-50: #ecfdf5;
+  --color-brand-100: #d1fae5;
+  --color-brand-200: #a7f3d0;
+  --color-brand-300: #6ee7b7;
+  --color-brand-400: #34d399;
+  --color-brand-500: #10b981;
+  --color-brand-600: #059669;
+  --color-brand-700: #047857;
+  --color-brand-800: #065f46;
+  --color-brand-900: #064e3b;
+  --color-brand-950: #022c22;
+
+  --color-sun-300: #fcd34d;
+  --color-sun-400: #fbbf24;
+  --color-sun-500: #f59e0b;
+
+  --color-ink: #0b1f1a;
+  --shadow-card: 0 8px 24px -18px rgba(15, 23, 42, 0.35);
+}
+
+@layer base {
+  body {
+    @apply bg-slate-100 text-slate-900 antialiased;
+  }
+
+  ::selection {
+    @apply bg-brand-200 text-brand-950;
+  }
+}
+
+@layer components {
+  .sidebar-grid {
+    background-image: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.1) 1px, transparent 0);
+    background-size: 22px 22px;
+  }
+
+  .table-base {
+    @apply w-full min-w-[640px] border-collapse text-left text-sm;
+  }
+
+  .table-head {
+    @apply border-b border-slate-200 bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500;
+  }
+
+  .table-head th {
+    @apply whitespace-nowrap px-4 py-3 font-semibold;
+  }
+
+  .table-row {
+    @apply border-b border-slate-100 text-slate-700 last:border-0;
+  }
+
+  .table-row td {
+    @apply px-4 py-3 align-middle;
+  }
+}
