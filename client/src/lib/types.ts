@@ -1,0 +1,140 @@
+export type SeatClass = "ac" | "non_ac" | "sleeper"
+export type TrainType = "intercity" | "express" | "mail" | "local"
+export type TripStatus = "scheduled" | "departed" | "completed" | "cancelled"
+export type SeatStatus = "available" | "locked" | "booked"
+export type BookingStatus = "pending" | "confirmed" | "cancelled" | "expired"
+export type Gender = "male" | "female" | "other"
+export type PaymentMethod = "bkash" | "nagad" | "card" | "cash" | "mock"
+export type Role = "admin" | "passenger"
+
+export interface User {
+  id: string
+  name: string
+  email: string
+  phone?: string
+  role: Role
+  createdAt: string
+}
+
+export interface Station {
+  _id: string
+  name: string
+  code: string
+  city: string
+  division?: string
+  isActive: boolean
+}
+
+export interface StationLite {
+  _id: string
+  name: string
+  code: string
+  city: string
+  division?: string
+}
+
+export interface Coach {
+  code: string
+  class: SeatClass
+  seats: number
+}
+
+export interface Train {
+  _id: string
+  name: string
+  number: string
+  type: TrainType
+  operator?: string
+  coaches: Coach[]
+  isActive: boolean
+}
+
+export interface Fares {
+  ac: number
+  non_ac: number
+  sleeper: number
+}
+
+export interface TripSeat {
+  coach: string
+  seatNumber: string
+  class: SeatClass
+  fare: number
+  status: SeatStatus
+}
+
+export interface Trip {
+  _id: string
+  train: Train | { _id: string; name: string; number: string; type: TrainType; operator?: string }
+  from: StationLite
+  to: StationLite
+  departureAt: string
+  arrivalAt: string
+  fares: Fares
+  status: TripStatus
+  isActive: boolean
+  totalSeats?: number
+  availableSeats: number
+  seats?: TripSeat[]
+  createdAt: string
+}
+
+export interface Passenger {
+  name: string
+  age: number
+  gender: Gender
+  seatNumber: string
+  coach: string
+  class: SeatClass
+  fare: number
+}
+
+export interface Payment {
+  method?: PaymentMethod
+  transactionId?: string
+  amount?: number
+  paidAt?: string
+  refundedAt?: string
+}
+
+export interface BookingTrip {
+  _id: string
+  train: { _id: string; name: string; number: string; type?: TrainType }
+  from: { _id: string; name: string; code: string; city: string }
+  to: { _id: string; name: string; code: string; city: string }
+  departureAt: string
+  arrivalAt: string
+}
+
+export interface Booking {
+  _id: string
+  pnr: string
+  user?: Pick<User, "id" | "name" | "email" | "phone"> & { _id: string }
+  trip: BookingTrip
+  passengers: Passenger[]
+  seatNumbers: string[]
+  totalFare: number
+  status: BookingStatus
+  payment: Payment
+  contactPhone?: string
+  expiresAt?: string
+  cancelledAt?: string
+  cancellationReason?: string
+  createdAt: string
+}
+
+export interface PaginationMeta {
+  page: number
+  limit: number
+  total: number
+  totalPages: number
+}
+
+export type ApiSuccess<T> = { success: true; data: T; meta?: PaginationMeta }
+
+export type ApiEnvelope<T> = ApiSuccess<T> | { success: false; message: string; details?: unknown }
+
+export interface AuthResult {
+  user: User
+  token: string
+}
