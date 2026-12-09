@@ -1,9 +1,9 @@
 import type { Request, Response } from "express"
 
-import { sendSuccess } from "../../utils/apiResponse"
-import { asyncHandler } from "../../utils/asyncHandler"
-import * as stationService from "./station.service"
-import type { CreateStationInput, ListStationsInput, UpdateStationInput } from "./station.schema"
+import { sendSuccess } from "../../utils/apiResponse.js"
+import { asyncHandler } from "../../utils/asyncHandler.js"
+import * as stationService from "./station.service.js"
+import type { CreateStationInput, ListStationsInput, UpdateStationInput } from "./station.schema.js"
 
 export const list = asyncHandler(async (req: Request, res: Response) => {
   const { items, meta } = await stationService.listStations(req.query as unknown as ListStationsInput)

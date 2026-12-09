@@ -12,6 +12,7 @@ export interface User {
   name: string
   email: string
   phone?: string
+  image?: string
   role: Role
   createdAt: string
 }
@@ -115,7 +116,7 @@ export interface Booking {
   seatNumbers: string[]
   totalFare: number
   status: BookingStatus
-  payment: Payment
+  payment?: Payment
   contactPhone?: string
   expiresAt?: string
   cancelledAt?: string
@@ -134,7 +135,4 @@ export type ApiSuccess<T> = { success: true; data: T; meta?: PaginationMeta }
 
 export type ApiEnvelope<T> = ApiSuccess<T> | { success: false; message: string; details?: unknown }
 
-export interface AuthResult {
-  user: User
-  token: string
-}
+

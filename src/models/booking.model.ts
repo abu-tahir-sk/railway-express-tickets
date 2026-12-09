@@ -1,6 +1,6 @@
 import { model, Schema, type HydratedDocument, type Model, type Types } from "mongoose"
 
-import { SEAT_CLASSES, type SeatClass } from "./train.model"
+import { SEAT_CLASSES, type SeatClass } from "./train.model.js"
 
 export const BOOKING_STATUSES = ["pending", "confirmed", "cancelled", "expired"] as const
 export type BookingStatus = (typeof BOOKING_STATUSES)[number]

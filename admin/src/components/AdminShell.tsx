@@ -19,16 +19,41 @@ import {
 
 import { cn } from "@/lib/cn"
 import { useAuth } from "@/lib/auth-context"
+import { isStaffRole } from "@/lib/types"
 import { Spinner } from "@/components/ui"
 
-const nav = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard, exact: true },
-  { href: "/stations", label: "Stations", icon: MapPin },
-  { href: "/trains", label: "Trains", icon: TrainFront },
-  { href: "/trips", label: "Trips", icon: CalendarDays },
-  { href: "/bookings", label: "Bookings", icon: Ticket },
-  { href: "/users", label: "Users", icon: Users },
+type NavItem = {
+  href: string
+  label: string
+  icon: typeof LayoutDashboard
+  exact?: boolean
+}
+
+// Every dashboard area gets a link here as its page is implemented.
+const navSections: { label: string; items: NavItem[] }[] = [
+  {
+    label: "Overview",
+    items: [{ href: "/", label: "Dashboard", icon: LayoutDashboard, exact: true }],
+  },
+  {
+    label: "Catalog",
+    items: [
+      { href: "/stations", label: "Stations", icon: MapPin },
+      { href: "/trains", label: "Trains", icon: TrainFront },
+      { href: "/trips", label: "Trips", icon: CalendarDays },
+    ],
+  },
+  {
+    label: "Operations",
+    items: [{ href: "/bookings", label: "Bookings", icon: Ticket }],
+  },
+  {
+    label: "Administration",
+    items: [{ href: "/users", label: "Users & roles", icon: Users }],
+  },
 ]
+
+const allNavItems = navSections.flatMap((section) => section.items)
 
 const CLIENT_URL = process.env.NEXT_PUBLIC_CLIENT_URL ?? "http://localhost:3000"
 
@@ -49,36 +74,40 @@ function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate
         </span>
         <div className="leading-tight">
           <p className="text-sm font-extrabold text-white">Railway Express</p>
-          <p className="text-[10px] uppercase tracking-[0.2em] text-brand-300">Admin console</p>
+          <p className="text-[10px] uppercase tracking-[0.2em] text-brand-300">Staff console</p>
         </div>
       </div>
 
-      <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-        <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-400">
-          Workspace
-        </p>
-        {nav.map((item) => {
-          const Icon = item.icon
-          const active = isActive(pathname, item.href, item.exact)
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={onNavigate}
-              className={cn(
-                "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
-                active
-                  ? "bg-white/10 text-white shadow-sm ring-1 ring-white/10"
-                  : "text-brand-200 hover:bg-white/5 hover:text-white",
-              )}
-            >
-              <Icon className={cn("size-4.5", active ? "text-sun-400" : "text-brand-300")} />
-              {item.label}
-            </Link>
-          )
-        })}
+      <nav className="flex-1 space-y-4 overflow-y-auto p-3">
+        {navSections.map((section) => (
+          <div key={section.label} className="space-y-1">
+            <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-400">
+              {section.label}
+            </p>
+            {section.items.map((item) => {
+              const Icon = item.icon
+              const active = isActive(pathname, item.href, item.exact)
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={onNavigate}
+                  className={cn(
+                    "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
+                    active
+                      ? "bg-white/10 text-white shadow-sm ring-1 ring-white/10"
+                      : "text-brand-200 hover:bg-white/5 hover:text-white",
+                  )}
+                >
+                  <Icon className={cn("size-4.5", active ? "text-sun-400" : "text-brand-300")} />
+                  {item.label}
+                </Link>
+              )
+            })}
+          </div>
+        ))}
 
-        <div className="mt-4 border-t border-white/10 pt-3">
+        <div className="border-t border-white/10 pt-3">
           <a
             href={CLIENT_URL}
             target="_blank"
@@ -103,8 +132,8 @@ function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate
           </div>
           <button
             type="button"
-            onClick={() => {
-              logout()
+            onClick={async () => {
+              await logout()
               router.replace("/login")
             }}
             className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/10 py-1.5 text-xs font-semibold text-brand-200 transition hover:bg-white/10 hover:text-white"
@@ -113,7 +142,7 @@ function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate
           </button>
         </div>
         <p className="mt-2 flex items-center justify-center gap-1.5 text-[10px] text-brand-400">
-          <ShieldCheck className="size-3" /> Admin access · JWT secured
+          <ShieldCheck className="size-3" /> {user?.role === "admin" ? "Admin" : "Operator"} access · Session secured
         </p>
       </div>
     </div>
@@ -126,27 +155,29 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const { user, ready } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
 
+  const allowed = isStaffRole(user?.role)
+
   useEffect(() => {
-    if (ready && !user) router.replace("/login")
-  }, [ready, user, router])
+    if (ready && !allowed) router.replace("/login")
+  }, [ready, allowed, router])
 
   useEffect(() => {
     setMobileOpen(false)
   }, [pathname])
 
-  if (!ready || !user) {
+  if (!ready || !user || !allowed) {
     return (
       <div className="grid min-h-dvh place-items-center bg-slate-100">
         <div className="flex flex-col items-center gap-3 text-slate-500">
           <Spinner />
-          <p className="text-sm">Checking admin session…</p>
+          <p className="text-sm">Checking staff session…</p>
         </div>
       </div>
     )
   }
 
-  const activeItem = nav.find((item) => isActive(pathname, item.href, item.exact))
-  const title = activeItem?.label ?? "Admin"
+  const activeItem = allNavItems.find((item) => isActive(pathname, item.href, item.exact))
+  const title = activeItem?.label ?? "Console"
 
   return (
     <div className="min-h-dvh bg-slate-100">

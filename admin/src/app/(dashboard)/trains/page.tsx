@@ -48,7 +48,7 @@ const emptyForm: TrainFormState = {
 
 export default function TrainsPage() {
   const router = useRouter()
-  const { token, logout } = useAuth()
+  const { user, logout } = useAuth()
 
   const [trains, setTrains] = useState<Train[]>([])
   const [loading, setLoading] = useState(true)
@@ -70,14 +70,14 @@ export default function TrainsPage() {
 
   const load = useCallback(
     async (signal?: AbortSignal) => {
-      if (!token) return
+      if (!user) return
       setLoading(true)
       setError("")
 
       try {
         const response = await api<Train[]>(
           `/trains${buildQuery({ search: query || undefined, type: type || undefined, limit: 100 })}`,
-          { token, signal },
+          { signal },
         )
         setTrains(response.data)
       } catch (err) {
@@ -92,7 +92,7 @@ export default function TrainsPage() {
         if (!signal?.aborted) setLoading(false)
       }
     },
-    [token, query, type, logout, router],
+    [user, query, type, logout, router],
   )
 
   useEffect(() => {
@@ -150,7 +150,7 @@ export default function TrainsPage() {
   }
 
   async function handleSave() {
-    if (!token) return
+    if (!user) return
     setFormError("")
 
     const coaches: Coach[] = form.coaches.map((coach) => ({
@@ -196,10 +196,10 @@ export default function TrainsPage() {
 
     try {
       if (editing) {
-        await api<Train>(`/trains/${editing._id}`, { method: "PATCH", token, body: payload })
+        await api<Train>(`/trains/${editing._id}`, { method: "PATCH", body: payload })
         setSuccess(`Train ${payload.number} updated.`)
       } else {
-        await api<Train>("/trains", { method: "POST", token, body: payload })
+        await api<Train>("/trains", { method: "POST", body: payload })
         setSuccess(`Train ${payload.number} created with ${coaches.reduce((sum, coach) => sum + coach.seats, 0)} seats.`)
       }
       setModalOpen(false)
@@ -212,11 +212,11 @@ export default function TrainsPage() {
   }
 
   async function handleDeactivate() {
-    if (!token || !deactivating) return
+    if (!user || !deactivating) return
     setDeleting(true)
 
     try {
-      await api<{ message: string }>(`/trains/${deactivating._id}`, { method: "DELETE", token })
+      await api<{ message: string }>(`/trains/${deactivating._id}`, { method: "DELETE" })
       setSuccess(`Train ${deactivating.number} deactivated.`)
       setDeactivating(null)
       setReloadKey((key) => key + 1)

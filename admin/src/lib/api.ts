@@ -17,7 +17,6 @@ export class ApiError extends Error {
 interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "DELETE"
   body?: unknown
-  token?: string | null
   signal?: AbortSignal
 }
 
@@ -25,7 +24,6 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   const headers: Record<string, string> = { Accept: "application/json" }
 
   if (options.body !== undefined) headers["Content-Type"] = "application/json"
-  if (options.token) headers.Authorization = `Bearer ${options.token}`
 
   let response: Response
 
@@ -35,6 +33,7 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       signal: options.signal,
+      credentials: "include",
       cache: "no-store",
     })
   } catch {

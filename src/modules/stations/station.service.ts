@@ -1,8 +1,8 @@
-import { Station, type IStation, type StationDocument } from "../../models/station.model"
-import { buildPaginationMeta, type PaginationMeta } from "../../utils/apiResponse"
-import { AppError } from "../../utils/AppError"
-import { escapeRegex } from "../../utils/escapeRegex"
-import type { CreateStationInput, ListStationsInput, UpdateStationInput } from "./station.schema"
+import { Station, type IStation, type StationDocument } from "../../models/station.model.js"
+import { buildPaginationMeta, type PaginationMeta } from "../../utils/apiResponse.js"
+import { AppError } from "../../utils/AppError.js"
+import { escapeRegex } from "../../utils/escapeRegex.js"
+import type { CreateStationInput, ListStationsInput, UpdateStationInput } from "./station.schema.js"
 
 export async function listStations(
   input: ListStationsInput,

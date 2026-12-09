@@ -1,26 +1,27 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express"
+import { fromNodeHeaders } from "better-auth/node"
 
-import { User, type Role } from "../models/user.model"
-import { AppError } from "../utils/AppError"
-import { asyncHandler } from "../utils/asyncHandler"
-import { verifyToken } from "../utils/jwt"
+import { auth } from "../lib/auth.js"
+import { User, type Role } from "../models/user.model.js"
+import { AppError } from "../utils/AppError.js"
+import { asyncHandler } from "../utils/asyncHandler.js"
 
 /**
- * Verifies the Bearer token and attaches the current user to the request.
+ * Resolves the Better Auth session cookie, then loads the matching Mongoose
+ * user so role changes and deactivations take effect immediately.
  */
 export const authenticate: RequestHandler = asyncHandler(async (req, _res, next) => {
-  const header = req.headers.authorization
+  const session = await auth.api.getSession({
+    headers: fromNodeHeaders(req.headers),
+  })
 
-  if (!header || !header.startsWith("Bearer ")) {
-    throw new AppError(401, "Authentication required. Send an Authorization: Bearer <token> header.")
+  if (!session) {
+    throw new AppError(401, "Authentication required. Sign in to continue.")
   }
 
-  const token = header.slice("Bearer ".length).trim()
-  const payload = verifyToken(token)
+  const user = await User.findById(session.user.id).select("_id email role isActive")
 
-  const user = await User.findById(payload.sub).select("_id email role isActive")
-
-  if (!user || !user.isActive) {
+  if (!user || user.isActive === false) {
     throw new AppError(401, "Account not found or deactivated")
   }
 

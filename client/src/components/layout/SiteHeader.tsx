@@ -24,8 +24,8 @@ export function SiteHeader() {
   const { user, ready, logout } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
 
-  function handleLogout() {
-    logout()
+  async function handleLogout() {
+    await logout()
     setMobileOpen(false)
     router.push("/")
   }

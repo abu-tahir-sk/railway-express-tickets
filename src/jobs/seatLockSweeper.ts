@@ -1,5 +1,5 @@
-import { Booking } from "../models/booking.model"
-import { Trip } from "../models/trip.model"
+import { Booking } from "../models/booking.model.js"
+import { Trip } from "../models/trip.model.js"
 
 /**
  * Releases seats whose payment window has passed and expires the matching

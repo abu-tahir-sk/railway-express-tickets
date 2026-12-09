@@ -1,12 +1,20 @@
 import { createServer } from "node:http"
 
-import { app } from "./app"
-import { connectDB, disconnectDB } from "./config/db"
-import { env } from "./config/env"
-import { startSeatLockSweeper } from "./jobs/seatLockSweeper"
+import { app } from "./app.js"
+import { connectDB, disconnectDB } from "./config/db.js"
+import { env } from "./config/env.js"
+import { startSeatLockSweeper } from "./jobs/seatLockSweeper.js"
+import { authMongoClient } from "./lib/auth.js"
+import { syncLegacyCredentials } from "./lib/legacy-credentials.js"
 
 async function bootstrap(): Promise<void> {
   await connectDB()
+
+  const migrated = await syncLegacyCredentials()
+  if (migrated > 0) {
+    // eslint-disable-next-line no-console
+    console.log(`Better Auth: linked ${migrated} legacy credential account(s)`)
+  }
 
   const server = createServer(app)
   const stopSweeper = startSeatLockSweeper()
@@ -24,7 +32,7 @@ async function bootstrap(): Promise<void> {
     stopSweeper()
 
     server.close(() => {
-      void disconnectDB().finally(() => process.exit(0))
+      void Promise.allSettled([disconnectDB(), authMongoClient.close()]).finally(() => process.exit(0))
     })
 
     setTimeout(() => process.exit(1), 10_000).unref()

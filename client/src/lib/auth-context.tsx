@@ -1,86 +1,98 @@
 "use client"
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react"
 
-import { api, ApiError } from "./api"
-import { clearAuth, readAuth, writeAuth, type StoredAuth } from "./storage"
-import type { AuthResult, User } from "./types"
+import { ApiError } from "./api"
+import { authClient } from "./auth-client"
+import type { Role, User } from "./types"
+
+interface SessionUser {
+  id: string
+  name: string
+  email: string
+  phone?: string | null
+  image?: string | null
+  role?: string | null
+  createdAt?: string | Date | null
+}
+
+function toUser(input: SessionUser): User {
+  const createdAt =
+    typeof input.createdAt === "string" ? input.createdAt : input.createdAt ? input.createdAt.toISOString() : ""
+
+  return {
+    id: input.id,
+    name: input.name,
+    email: input.email,
+    phone: input.phone ?? undefined,
+    image: input.image ?? undefined,
+    role: (input.role as Role | undefined) ?? "passenger",
+    createdAt,
+  }
+}
 
 interface AuthContextValue {
   user: User | null
-  token: string | null
   ready: boolean
   login: (email: string, password: string) => Promise<User>
   register: (input: { name: string; email: string; password: string; phone?: string }) => Promise<User>
-  logout: () => void
+  logout: () => Promise<void>
   refreshUser: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [auth, setAuth] = useState<StoredAuth | null>(null)
-  const [ready, setReady] = useState(false)
-
-  const persist = useCallback((next: StoredAuth | null) => {
-    setAuth(next)
-    if (next) writeAuth(next)
-    else clearAuth()
-  }, [])
-
-  useEffect(() => {
-    const stored = readAuth()
-    setAuth(stored)
-    setReady(true)
-
-    if (!stored?.token) return
-
-    api<User>("/auth/me", { token: stored.token })
-      .then((response) => {
-        const next = { token: stored.token, user: response.data }
-        setAuth(next)
-        writeAuth(next)
-      })
-      .catch((error: unknown) => {
-        if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
-          persist(null)
-        }
-      })
-  }, [persist])
+  const { data, isPending, refetch } = authClient.useSession()
+  const user = data?.user ? toUser(data.user as unknown as SessionUser) : null
 
   const login = useCallback(
     async (email: string, password: string) => {
-      const response = await api<AuthResult>("/auth/login", { method: "POST", body: { email, password } })
-      persist({ token: response.data.token, user: response.data.user })
-      return response.data.user
+      const { data: result, error } = await authClient.signIn.email({ email, password })
+
+      if (error || !result) {
+        throw new ApiError(error?.status ?? 400, error?.message ?? "Could not sign in. Please try again.")
+      }
+
+      await refetch()
+      return toUser(result.user as unknown as SessionUser)
     },
-    [persist],
+    [refetch],
   )
 
   const register = useCallback(
     async (input: { name: string; email: string; password: string; phone?: string }) => {
-      const response = await api<AuthResult>("/auth/register", { method: "POST", body: input })
-      persist({ token: response.data.token, user: response.data.user })
-      return response.data.user
+      const payload = {
+        name: input.name,
+        email: input.email,
+        password: input.password,
+        phone: input.phone,
+      } as unknown as Parameters<typeof authClient.signUp.email>[0]
+
+      const { data: result, error } = await authClient.signUp.email(payload)
+
+      if (error || !result) {
+        throw new ApiError(error?.status ?? 400, error?.message ?? "Could not create your account. Please try again.")
+      }
+
+      await refetch()
+      return toUser(result.user as unknown as SessionUser)
     },
-    [persist],
+    [refetch],
   )
 
-  const logout = useCallback(() => persist(null), [persist])
+  const logout = useCallback(async () => {
+    await authClient.signOut()
+    await refetch()
+  }, [refetch])
 
   const refreshUser = useCallback(async () => {
-    const stored = readAuth()
-    if (!stored?.token) return
-
-    const response = await api<User>("/auth/me", { token: stored.token })
-    const next = { token: stored.token, user: response.data }
-    setAuth(next)
-    writeAuth(next)
-  }, [])
+    await refetch()
+  }, [refetch])
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user: auth?.user ?? null, token: auth?.token ?? null, ready, login, register, logout, refreshUser }),
-    [auth, ready, login, register, logout, refreshUser],
+    () => ({ user, ready: !isPending, login, register, logout, refreshUser }),
+    [user, isPending, login, register, logout, refreshUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

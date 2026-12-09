@@ -64,7 +64,7 @@ function defaultForm(stations: Station[], trains: Train[]): TripFormState {
 
 export default function TripsPage() {
   const router = useRouter()
-  const { token, logout } = useAuth()
+  const { user, logout } = useAuth()
 
   const [trips, setTrips] = useState<Trip[]>([])
   const [meta, setMeta] = useState<PaginationMeta | null>(null)
@@ -104,7 +104,7 @@ export default function TripsPage() {
 
   const load = useCallback(
     async (signal?: AbortSignal) => {
-      if (!token) return
+      if (!user) return
       setLoading(true)
       setError("")
 
@@ -117,7 +117,7 @@ export default function TripsPage() {
             page,
             limit: 20,
           })}`,
-          { token, signal },
+          { signal },
         )
         setTrips(response.data)
         setMeta(response.meta ?? null)
@@ -129,7 +129,7 @@ export default function TripsPage() {
         if (!signal?.aborted) setLoading(false)
       }
     },
-    [token, filterFrom, filterTo, filterDate, page, handleAuthError],
+    [user, filterFrom, filterTo, filterDate, page, handleAuthError],
   )
 
   useEffect(() => {
@@ -139,10 +139,10 @@ export default function TripsPage() {
   }, [load, reloadKey])
 
   useEffect(() => {
-    if (!token) return
+    if (!user) return
     let active = true
 
-    Promise.all([api<Station[]>("/stations?limit=100", { token }), api<Train[]>("/trains?limit=100", { token })])
+    Promise.all([api<Station[]>("/stations?limit=100"), api<Train[]>("/trains?limit=100")])
       .then(([stationResponse, trainResponse]) => {
         if (!active) return
         setStations(stationResponse.data)
@@ -156,7 +156,7 @@ export default function TripsPage() {
     return () => {
       active = false
     }
-  }, [token, handleAuthError])
+  }, [user, handleAuthError])
 
   function openCreate() {
     setEditing(null)
@@ -185,7 +185,7 @@ export default function TripsPage() {
   }
 
   async function handleSave() {
-    if (!token) return
+    if (!user) return
     setFormError("")
 
     if (!form.departureAt || !form.arrivalAt) {
@@ -218,7 +218,6 @@ export default function TripsPage() {
       if (editing) {
         await api<Trip>(`/trips/${editing._id}`, {
           method: "PATCH",
-          token,
           body: { departureAt, arrivalAt, fares, status: form.status },
         })
         setSuccess("Trip updated.")
@@ -236,7 +235,6 @@ export default function TripsPage() {
 
         await api<Trip>("/trips", {
           method: "POST",
-          token,
           body: {
             trainId: form.trainId,
             from: form.from,
@@ -260,11 +258,11 @@ export default function TripsPage() {
   }
 
   async function handleCancelTrip() {
-    if (!token || !cancellingTrip) return
+    if (!user || !cancellingTrip) return
     setCancelling(true)
 
     try {
-      await api<{ message: string }>(`/trips/${cancellingTrip._id}`, { method: "DELETE", token })
+      await api<{ message: string }>(`/trips/${cancellingTrip._id}`, { method: "DELETE" })
       setSuccess("Trip cancelled. Locked seats were released and pending bookings cancelled.")
       setCancellingTrip(null)
       setReloadKey((key) => key + 1)

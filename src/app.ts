@@ -1,3 +1,4 @@
+import { toNodeHandler } from "better-auth/node"
 import compression from "compression"
 import cors from "cors"
 import express from "express"
@@ -6,10 +7,11 @@ import helmet from "helmet"
 import mongoose from "mongoose"
 import morgan from "morgan"
 
-import { env } from "./config/env"
-import { errorHandler } from "./middlewares/error"
-import { notFound } from "./middlewares/notFound"
-import routes from "./routes"
+import { env } from "./config/env.js"
+import { auth } from "./lib/auth.js"
+import { errorHandler } from "./middlewares/error.js"
+import { notFound } from "./middlewares/notFound.js"
+import routes from "./routes/index.js"
 
 export const app = express()
 
@@ -23,6 +25,10 @@ app.use(
     credentials: true,
   }),
 )
+
+// Better Auth must see the raw request stream, before express.json() consumes it.
+app.all("/api/auth/*", toNodeHandler(auth))
+
 app.use(express.json({ limit: "1mb" }))
 app.use(express.urlencoded({ extended: true }))
 app.use(compression())

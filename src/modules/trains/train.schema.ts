@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { SEAT_CLASSES, TRAIN_TYPES } from "../../models/train.model"
+import { SEAT_CLASSES, TRAIN_TYPES } from "../../models/train.model.js"
 
 const coachSchema = z.object({
   code: z

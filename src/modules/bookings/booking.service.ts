@@ -1,11 +1,11 @@
-import { env } from "../../config/env"
-import { Booking, type BookingDocument } from "../../models/booking.model"
-import { Trip } from "../../models/trip.model"
-import { buildPaginationMeta, type PaginationMeta } from "../../utils/apiResponse"
-import { AppError } from "../../utils/AppError"
-import { generatePNR } from "../../utils/pnr"
-import { releaseSeats } from "../trips/trip.service"
-import type { CreateBookingInput, ListBookingsInput, PayBookingInput } from "./booking.schema"
+import { env } from "../../config/env.js"
+import { Booking, type BookingDocument } from "../../models/booking.model.js"
+import { Trip } from "../../models/trip.model.js"
+import { buildPaginationMeta, type PaginationMeta } from "../../utils/apiResponse.js"
+import { AppError } from "../../utils/AppError.js"
+import { generatePNR } from "../../utils/pnr.js"
+import { releaseSeats } from "../trips/trip.service.js"
+import type { CreateBookingInput, ListBookingsInput, PayBookingInput } from "./booking.schema.js"
 
 function isDuplicateKeyError(error: unknown): boolean {
   return typeof error === "object" && error !== null && (error as { code?: number }).code === 11000

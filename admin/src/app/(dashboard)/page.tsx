@@ -29,19 +29,19 @@ const statusRows = [
 ] as const
 
 export default function DashboardPage() {
-  const { token, logout } = useAuth()
+  const { user, logout } = useAuth()
   const [stats, setStats] = useState<DashboardStats | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
-    if (!token) return
+    if (!user) return
     const controller = new AbortController()
     setLoading(true)
     setError("")
 
-    api<DashboardStats>("/admin/stats", { token, signal: controller.signal })
+    api<DashboardStats>("/admin/stats", { signal: controller.signal })
       .then((response) => setStats(response.data))
       .catch((err: unknown) => {
         if (controller.signal.aborted) return
@@ -56,7 +56,7 @@ export default function DashboardPage() {
       })
 
     return () => controller.abort()
-  }, [token, logout, reloadKey])
+  }, [user, logout, reloadKey])
 
   return (
     <div>

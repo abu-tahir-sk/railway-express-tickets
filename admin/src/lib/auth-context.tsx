@@ -1,82 +1,74 @@
 "use client"
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react"
 
-import { api, ApiError } from "./api"
-import { clearAuth, readAuth, writeAuth, type StoredAuth } from "./storage"
-import type { AuthResult, AuthUser } from "./types"
+import { ApiError } from "./api"
+import { authClient } from "./auth-client"
+import type { AuthUser, Role } from "./types"
 
-type MeResponse = Omit<AuthUser, "id"> & { _id?: string; id?: string }
+interface SessionUser {
+  id: string
+  name: string
+  email: string
+  phone?: string | null
+  role?: string | null
+  createdAt?: string | Date | null
+}
+
+function toAuthUser(input: SessionUser): AuthUser {
+  const createdAt =
+    typeof input.createdAt === "string" ? input.createdAt : input.createdAt ? input.createdAt.toISOString() : ""
+
+  return {
+    id: input.id,
+    name: input.name,
+    email: input.email,
+    phone: input.phone ?? undefined,
+    role: (input.role as Role | undefined) ?? "passenger",
+    createdAt,
+  }
+}
 
 interface AuthContextValue {
   user: AuthUser | null
-  token: string | null
   ready: boolean
   login: (email: string, password: string) => Promise<AuthUser>
-  logout: () => void
+  logout: () => Promise<void>
+  refreshUser: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-function toAuthUser(user: MeResponse): AuthUser {
-  return {
-    id: user.id ?? user._id ?? "",
-    name: user.name,
-    email: user.email,
-    phone: user.phone,
-    role: user.role,
-    createdAt: user.createdAt,
-  }
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [auth, setAuth] = useState<StoredAuth | null>(null)
-  const [ready, setReady] = useState(false)
-
-  const persist = useCallback((next: StoredAuth | null) => {
-    setAuth(next)
-    if (next) writeAuth(next)
-    else clearAuth()
-  }, [])
-
-  useEffect(() => {
-    const stored = readAuth()
-    setAuth(stored?.user.role === "admin" ? stored : null)
-    setReady(true)
-
-    if (!stored?.token) return
-
-    api<MeResponse>("/auth/me", { token: stored.token })
-      .then((response) => {
-        if (response.data.role !== "admin") {
-          persist(null)
-          return
-        }
-        const next = { token: stored.token, user: toAuthUser(response.data) }
-        setAuth(next)
-        writeAuth(next)
-      })
-      .catch((error: unknown) => {
-        if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
-          persist(null)
-        }
-      })
-  }, [persist])
+  const { data, isPending, refetch } = authClient.useSession()
+  const user = data?.user ? toAuthUser(data.user as unknown as SessionUser) : null
 
   const login = useCallback(
     async (email: string, password: string) => {
-      const response = await api<AuthResult>("/auth/login", { method: "POST", body: { email, password } })
-      persist({ token: response.data.token, user: response.data.user })
-      return response.data.user
+      const { data: result, error } = await authClient.signIn.email({ email, password })
+
+      if (error || !result) {
+        throw new ApiError(error?.status ?? 400, error?.message ?? "Could not sign in. Please try again.")
+      }
+
+      await refetch()
+      return toAuthUser(result.user as unknown as SessionUser)
     },
-    [persist],
+    [refetch],
   )
 
-  const logout = useCallback(() => persist(null), [persist])
+  const logout = useCallback(async () => {
+    await authClient.signOut()
+    await refetch()
+  }, [refetch])
+
+  const refreshUser = useCallback(async () => {
+    await refetch()
+  }, [refetch])
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user: auth?.user ?? null, token: auth?.token ?? null, ready, login, logout }),
-    [auth, ready, login, logout],
+    () => ({ user, ready: !isPending, login, logout, refreshUser }),
+    [user, isPending, login, logout, refreshUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
@@ -84,6 +76,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth(): AuthContextValue {
   const context = useContext(AuthContext)
-  if (!context) throw new Error("useAuth must be used inside AuthProvider")
+  if (!context) {
+    throw new Error("useAuth must be used inside AuthProvider")
+  }
   return context
 }

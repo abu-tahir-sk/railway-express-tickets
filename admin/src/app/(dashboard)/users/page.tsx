@@ -13,7 +13,7 @@ import { RoleBadge } from "@/components/badges"
 
 export default function UsersPage() {
   const router = useRouter()
-  const { token, logout } = useAuth()
+  const { user, logout } = useAuth()
 
   const [users, setUsers] = useState<AdminUser[]>([])
   const [meta, setMeta] = useState<PaginationMeta | null>(null)
@@ -25,14 +25,14 @@ export default function UsersPage() {
 
   const load = useCallback(
     async (signal?: AbortSignal) => {
-      if (!token) return
+      if (!user) return
       setLoading(true)
       setError("")
 
       try {
         const response = await api<AdminUser[]>(
           `/admin/users${buildQuery({ role: role || undefined, page, limit: 20 })}`,
-          { token, signal },
+          { signal },
         )
         setUsers(response.data)
         setMeta(response.meta ?? null)
@@ -48,7 +48,7 @@ export default function UsersPage() {
         if (!signal?.aborted) setLoading(false)
       }
     },
-    [token, role, page, logout, router],
+    [user, role, page, logout, router],
   )
 
   useEffect(() => {

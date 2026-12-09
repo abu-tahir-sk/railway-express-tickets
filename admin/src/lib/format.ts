@@ -1,4 +1,10 @@
-import type { BookingStatus, SeatClass, TrainType } from "./types"
+import type { BookingStatus, Role, SeatClass, TrainType } from "./types"
+
+export const ROLE_LABELS: Record<Role, string> = {
+  passenger: "Passenger",
+  operator: "Operator",
+  admin: "Admin",
+}
 
 export const SEAT_CLASS_LABELS: Record<SeatClass, string> = {
   ac: "AC",

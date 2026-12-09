@@ -20,7 +20,7 @@ const emptyForm: StationFormState = { name: "", code: "", city: "", division: ""
 
 export default function StationsPage() {
   const router = useRouter()
-  const { token, logout } = useAuth()
+  const { user, logout } = useAuth()
 
   const [stations, setStations] = useState<Station[]>([])
   const [loading, setLoading] = useState(true)
@@ -41,14 +41,14 @@ export default function StationsPage() {
 
   const load = useCallback(
     async (signal?: AbortSignal) => {
-      if (!token) return
+      if (!user) return
       setLoading(true)
       setError("")
 
       try {
         const response = await api<Station[]>(
           `/stations${buildQuery({ search: query || undefined, limit: 100 })}`,
-          { token, signal },
+          { signal },
         )
         setStations(response.data)
       } catch (err) {
@@ -63,7 +63,7 @@ export default function StationsPage() {
         if (!signal?.aborted) setLoading(false)
       }
     },
-    [token, query, logout, router],
+    [user, query, logout, router],
   )
 
   useEffect(() => {
@@ -92,7 +92,7 @@ export default function StationsPage() {
   }
 
   async function handleSave() {
-    if (!token) return
+    if (!user) return
     setFormError("")
 
     const payload = {
@@ -116,10 +116,10 @@ export default function StationsPage() {
 
     try {
       if (editing) {
-        await api<Station>(`/stations/${editing._id}`, { method: "PATCH", token, body: payload })
+        await api<Station>(`/stations/${editing._id}`, { method: "PATCH", body: payload })
         setSuccess(`Station ${payload.code} updated.`)
       } else {
-        await api<Station>("/stations", { method: "POST", token, body: payload })
+        await api<Station>("/stations", { method: "POST", body: payload })
         setSuccess(`Station ${payload.code} created.`)
       }
       setModalOpen(false)
@@ -132,11 +132,11 @@ export default function StationsPage() {
   }
 
   async function handleDeactivate() {
-    if (!token || !deactivating) return
+    if (!user || !deactivating) return
     setDeleting(true)
 
     try {
-      await api<{ message: string }>(`/stations/${deactivating._id}`, { method: "DELETE", token })
+      await api<{ message: string }>(`/stations/${deactivating._id}`, { method: "DELETE" })
       setSuccess(`Station ${deactivating.code} deactivated.`)
       setDeactivating(null)
       setReloadKey((key) => key + 1)

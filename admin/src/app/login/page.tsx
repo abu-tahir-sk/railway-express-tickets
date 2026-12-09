@@ -32,7 +32,7 @@ export default function AdminLoginPage() {
       const signedIn = await login(email.trim(), password)
 
       if (signedIn.role !== "admin") {
-        logout()
+        await logout()
         setError("This account does not have administrator access.")
         setLoading(false)
         return
@@ -74,8 +74,8 @@ export default function AdminLoginPage() {
             <Button onClick={() => router.push("/")}>Open dashboard</Button>
             <Button
               variant="outline"
-              onClick={() => {
-                logout()
+              onClick={async () => {
+                await logout()
                 router.refresh()
               }}
             >

@@ -37,7 +37,7 @@ import { cn } from "@/lib/cn"
 export function BookingDetailView({ bookingId, isNew }: { bookingId: string; isNew: boolean }) {
   const router = useRouter()
   const pathname = usePathname()
-  const { user, token, ready, logout } = useAuth()
+  const { user, ready, logout } = useAuth()
 
   const [booking, setBooking] = useState<Booking | null>(null)
   const [loading, setLoading] = useState(true)
@@ -61,11 +61,11 @@ export function BookingDetailView({ bookingId, isNew }: { bookingId: string; isN
 
   const load = useCallback(
     async (signal?: AbortSignal) => {
-      if (!token) return
+      if (!user) return
       setLoading(true)
 
       try {
-        const response = await api<Booking>(`/bookings/${bookingId}`, { token, signal })
+        const response = await api<Booking>(`/bookings/${bookingId}`, { signal })
         setBooking(response.data)
         setError("")
       } catch (err) {
@@ -80,7 +80,7 @@ export function BookingDetailView({ bookingId, isNew }: { bookingId: string; isN
         if (!signal?.aborted) setLoading(false)
       }
     },
-    [bookingId, token, logout, router, pathname],
+    [bookingId, user, logout, router, pathname],
   )
 
   useEffect(() => {
@@ -102,7 +102,7 @@ export function BookingDetailView({ bookingId, isNew }: { bookingId: string; isN
   const lockExpired = booking?.status === "pending" && remainingMs <= 0
 
   async function handlePay() {
-    if (!token || !booking) return
+    if (!user || !booking) return
     setPaying(true)
     setActionError("")
     setActionSuccess("")
@@ -110,7 +110,6 @@ export function BookingDetailView({ bookingId, isNew }: { bookingId: string; isN
     try {
       const response = await api<Booking>(`/bookings/${booking._id}/pay`, {
         method: "POST",
-        token,
         body: { method },
       })
       setBooking(response.data)
@@ -130,7 +129,7 @@ export function BookingDetailView({ bookingId, isNew }: { bookingId: string; isN
   }
 
   async function handleCancel() {
-    if (!token || !booking) return
+    if (!user || !booking) return
     setCancelling(true)
     setActionError("")
     setActionSuccess("")
@@ -138,7 +137,6 @@ export function BookingDetailView({ bookingId, isNew }: { bookingId: string; isN
     try {
       const response = await api<Booking>(`/bookings/${booking._id}/cancel`, {
         method: "POST",
-        token,
         body: { reason: cancelReason.trim() || undefined },
       })
       setBooking(response.data)
@@ -184,7 +182,7 @@ export function BookingDetailView({ bookingId, isNew }: { bookingId: string; isN
   }
 
   const trip = booking.trip
-  const paymentMethod = PAYMENT_METHODS.find((item) => item.value === booking.payment.method)?.label
+  const paymentMethod = PAYMENT_METHODS.find((item) => item.value === booking.payment?.method)?.label
   const subtotal = booking.passengers.reduce((sum, passenger) => sum + passenger.fare, 0)
 
   return (
@@ -210,7 +208,7 @@ export function BookingDetailView({ bookingId, isNew }: { bookingId: string; isN
           <Alert tone="warning" title="This booking is cancelled">
             Cancelled on {booking.cancelledAt ? formatDateTime(booking.cancelledAt) : "—"}
             {booking.cancellationReason ? ` · ${booking.cancellationReason}` : ""}
-            {booking.payment.refundedAt ? " · Refund recorded." : ""}
+            {booking.payment?.refundedAt ? " · Refund recorded." : ""}
           </Alert>
         </div>
       ) : null}
@@ -460,13 +458,13 @@ export function BookingDetailView({ bookingId, isNew }: { bookingId: string; isN
                 <div className="flex justify-between gap-3">
                   <dt className="text-slate-500">Transaction</dt>
                   <dd className="max-w-[10rem] truncate font-mono text-xs font-semibold text-slate-800">
-                    {booking.payment.transactionId ?? "—"}
+                    {booking.payment?.transactionId ?? "—"}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-3">
                   <dt className="text-slate-500">Paid at</dt>
                   <dd className="font-semibold text-slate-800">
-                    {booking.payment.paidAt ? formatDateTime(booking.payment.paidAt) : "—"}
+                    {booking.payment?.paidAt ? formatDateTime(booking.payment.paidAt) : "—"}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-3 border-t border-slate-100 pt-2">
@@ -522,7 +520,7 @@ export function BookingDetailView({ bookingId, isNew }: { bookingId: string; isN
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-slate-500">
                 {booking.status === "cancelled"
-                  ? booking.payment.refundedAt
+                  ? booking.payment?.refundedAt
                     ? "Your payment has been marked as refunded (demo)."
                     : "No payment was taken for this booking."
                   : "The payment window closed before payment was received."}

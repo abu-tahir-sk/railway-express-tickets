@@ -1,9 +1,9 @@
 import type { Request, Response } from "express"
 
-import { sendSuccess } from "../../utils/apiResponse"
-import { asyncHandler } from "../../utils/asyncHandler"
-import * as bookingService from "./booking.service"
-import type { CancelBookingInput, CreateBookingInput, ListBookingsInput, PayBookingInput } from "./booking.schema"
+import { sendSuccess } from "../../utils/apiResponse.js"
+import { asyncHandler } from "../../utils/asyncHandler.js"
+import * as bookingService from "./booking.service.js"
+import type { CancelBookingInput, CreateBookingInput, ListBookingsInput, PayBookingInput } from "./booking.schema.js"
 
 function isAdmin(req: Request): boolean {
   return req.user?.role === "admin"

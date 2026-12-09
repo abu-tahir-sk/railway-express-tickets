@@ -1,5 +1,5 @@
-import type { SeatClass } from "../models/train.model"
-import type { TripSeat } from "../models/trip.model"
+import type { SeatClass } from "../models/train.model.js"
+import type { TripSeat } from "../models/trip.model.js"
 
 export interface CoachSpec {
   code: string

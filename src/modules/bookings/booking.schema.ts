@@ -1,7 +1,6 @@
 import { z } from "zod"
 
-import { BOOKING_STATUSES, GENDERS, PAYMENT_METHODS } from "../../models/booking.model"
-import { BD_PHONE_REGEX } from "../auth/auth.schema"
+import { BOOKING_STATUSES, GENDERS, PAYMENT_METHODS } from "../../models/booking.model.js"
 
 export const createBookingSchema = z
   .object({
@@ -18,7 +17,7 @@ export const createBookingSchema = z
       )
       .min(1)
       .max(6),
-    contactPhone: z.string().trim().regex(BD_PHONE_REGEX, "Enter a valid BD phone number").optional(),
+    contactPhone: z.string().trim().regex(/^01[3-9]\d{8}$/, "Enter a valid BD phone number").optional(),
   })
   .refine((data) => data.seatNumbers.length === data.passengers.length, {
     message: "Provide exactly one passenger per selected seat",

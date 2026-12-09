@@ -1,7 +1,7 @@
 import type { RequestHandler } from "express"
 import type { ZodTypeAny } from "zod"
 
-import { AppError } from "../utils/AppError"
+import { AppError } from "../utils/AppError.js"
 
 type RequestPart = "body" | "query" | "params"
 

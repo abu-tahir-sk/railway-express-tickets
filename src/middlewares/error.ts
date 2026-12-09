@@ -2,8 +2,8 @@ import type { ErrorRequestHandler } from "express"
 import mongoose from "mongoose"
 import { ZodError } from "zod"
 
-import { env } from "../config/env"
-import { AppError } from "../utils/AppError"
+import { env } from "../config/env.js"
+import { AppError } from "../utils/AppError.js"
 
 interface MongoDuplicateKeyError extends Error {
   code?: number

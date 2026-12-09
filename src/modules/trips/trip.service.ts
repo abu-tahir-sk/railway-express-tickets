@@ -1,14 +1,14 @@
 import { Types, type PipelineStage } from "mongoose"
 
-import { Booking } from "../../models/booking.model"
-import { Station } from "../../models/station.model"
-import { SEAT_CLASSES, Train } from "../../models/train.model"
-import { Trip, type SeatStatus, type TripDocument } from "../../models/trip.model"
-import { buildPaginationMeta, type PaginationMeta } from "../../utils/apiResponse"
-import { AppError } from "../../utils/AppError"
-import { dayRange } from "../../utils/date"
-import { buildTripSeats, countAvailableSeats } from "../../utils/seat"
-import type { CreateTripInput, ListTripsInput, UpdateTripInput } from "./trip.schema"
+import { Booking } from "../../models/booking.model.js"
+import { Station } from "../../models/station.model.js"
+import { SEAT_CLASSES, Train } from "../../models/train.model.js"
+import { Trip, type SeatStatus, type TripDocument } from "../../models/trip.model.js"
+import { buildPaginationMeta, type PaginationMeta } from "../../utils/apiResponse.js"
+import { AppError } from "../../utils/AppError.js"
+import { dayRange } from "../../utils/date.js"
+import { buildTripSeats, countAvailableSeats } from "../../utils/seat.js"
+import type { CreateTripInput, ListTripsInput, UpdateTripInput } from "./trip.schema.js"
 
 async function resolveStationId(value: string): Promise<Types.ObjectId> {
   if (/^[0-9a-fA-F]{24}$/.test(value)) {

@@ -5,7 +5,13 @@ export type SeatStatus = "available" | "locked" | "booked"
 export type BookingStatus = "pending" | "confirmed" | "cancelled" | "expired"
 export type Gender = "male" | "female" | "other"
 export type PaymentMethod = "bkash" | "nagad" | "card" | "cash" | "mock"
-export type Role = "admin" | "passenger"
+export type Role = "passenger" | "operator" | "admin"
+
+export const ROLES: Role[] = ["passenger", "operator", "admin"]
+
+export function isStaffRole(role: Role | null | undefined): boolean {
+  return role === "admin" || role === "operator"
+}
 
 export interface AuthUser {
   id: string
@@ -119,7 +125,7 @@ export interface Booking {
   seatNumbers: string[]
   totalFare: number
   status: BookingStatus
-  payment: Payment
+  payment?: Payment
   contactPhone?: string
   expiresAt?: string
   cancelledAt?: string
@@ -138,7 +144,7 @@ export interface RecentBooking {
 }
 
 export interface DashboardStats {
-  users: { total: number; admins: number; passengers: number }
+  users: { total: number; admins: number; operators: number; passengers: number }
   catalog: { trains: number; stations: number; trips: number }
   bookings: { total: number; pending: number; confirmed: number; cancelled: number; expired: number }
   revenue: { total: number; currency: string }
@@ -156,7 +162,4 @@ export type ApiSuccess<T> = { success: true; data: T; meta?: PaginationMeta }
 
 export type ApiEnvelope<T> = ApiSuccess<T> | { success: false; message: string; details?: unknown }
 
-export interface AuthResult {
-  user: AuthUser
-  token: string
-}
+

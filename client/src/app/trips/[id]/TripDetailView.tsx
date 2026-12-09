@@ -36,7 +36,7 @@ interface PassengerForm {
 export function TripDetailView({ tripId }: { tripId: string }) {
   const router = useRouter()
   const pathname = usePathname()
-  const { user, token, ready } = useAuth()
+  const { user, ready } = useAuth()
 
   const [trip, setTrip] = useState<Trip | null>(null)
   const [loading, setLoading] = useState(true)
@@ -123,7 +123,7 @@ export function TripDetailView({ tripId }: { tripId: string }) {
   async function handleBook() {
     if (!trip) return
 
-    if (!user || !token) {
+    if (!user) {
       router.push(`/login?next=${encodeURIComponent(pathname)}`)
       return
     }
@@ -157,7 +157,6 @@ export function TripDetailView({ tripId }: { tripId: string }) {
     try {
       const response = await api<Booking>("/bookings", {
         method: "POST",
-        token,
         body: {
           tripId: trip._id,
           seatNumbers: selectedSeats.map((seat) => seat.seatNumber),

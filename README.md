@@ -1,10 +1,12 @@
-# Railway Express Tickets — API
+# Railway Express Tickets — API & Web Apps
 
-Train ticket booking REST API for Bangladesh Railway style journeys, built with **Node.js + Express + MongoDB (Mongoose) + TypeScript**.
+Train ticket booking platform for Bangladesh Railway style journeys: an **Express + MongoDB** REST API with a **passenger site** and an **admin console** built with Next.js.
 
 ## Features
 
-- JWT authentication with `admin` and `passenger` roles
+- Passenger site: trip search, live seat map, booking, mock payment, PNR lookup, cancellation
+- Admin console: dashboard stats, station/train/trip management, booking oversight, user list
+- Better Auth (email + password) sessions with `admin` and `passenger` roles
 - Station, train and trip management (admin)
 - Trip search by route, date and seat class
 - Per-trip seat map with `available` / `locked` / `booked` states
@@ -29,7 +31,7 @@ or service installation needed. Keep that terminal open.
 ```bash
 cd railway-express-tickets
 npm install
-cp .env.example .env     # then edit JWT_SECRET etc. (a .env is already included for local dev)
+cp .env.example .env     # then edit BETTER_AUTH_SECRET etc. (a .env is already included for local dev)
 
 # Only if you do not have MongoDB running as a service:
 npm run db               # terminal 1
@@ -43,6 +45,54 @@ The API starts on `http://localhost:5000`. Health check: `GET /health`.
 > MongoDB service not running? Start it with `net start MongoDB` (admin shell) or run
 > `mongod --dbpath <data-folder>` manually, or point `MONGODB_URI` at Atlas.
 
+## Web apps (passenger + admin)
+
+The repository also ships two Next.js 16 (App Router) front-ends that talk to this API:
+
+| App | Folder | Port | Description |
+| --- | --- | --- | --- |
+| Passenger site | `client/` | 3000 | Search trips, pick seats, book, pay (mock), manage bookings |
+| Admin console | `admin/` | 3001 | Dashboard, stations, trains, trips, bookings, users |
+
+Both are TypeScript + Tailwind CSS 4 and share the Better Auth session cookie issued by the API.
+
+```bash
+npm run install:clients   # first time only: install client/ and admin/ deps
+
+npm run dev:client        # http://localhost:3000
+npm run dev:admin         # http://localhost:3001
+npm run build:clients     # production build for both apps
+```
+
+Each app reads `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_AUTH_URL` from its own `.env.local`:
+
+```bash
+# client/.env.local
+NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
+NEXT_PUBLIC_AUTH_URL=http://localhost:5000/api/auth
+
+# admin/.env.local
+NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
+NEXT_PUBLIC_AUTH_URL=http://localhost:5000/api/auth
+NEXT_PUBLIC_CLIENT_URL=http://localhost:3000
+```
+
+The API must allow both origins. The default `CORS_ORIGINS` already includes them:
+
+```bash
+CORS_ORIGINS=http://localhost:3000,http://localhost:3001,http://localhost:5173
+```
+
+Sign in with the seeded accounts above. Only `admin@railway.test` can open the admin
+console; the admin app rejects and signs out passenger sessions.
+
+Auth is handled by [Better Auth](https://www.better-auth.com), mounted on the API at
+`/api/auth`. The browser receives an `HttpOnly` session cookie, so the web apps never
+store tokens in `localStorage`. Requests from `client/` and `admin/` must include
+credentials, which the shared `api()` helper and the Better Auth clients already do.
+Because cookies ignore ports, the session is shared between `localhost:3000`,
+`localhost:3001` and the API on `localhost:5000` in local development.
+
 ## Scripts
 
 | Script | Description |
@@ -54,6 +104,10 @@ The API starts on `http://localhost:5000`. Health check: `GET /health`.
 | `npm run typecheck` | Type-check without emitting |
 | `npm run seed` | Seed catalog + demo accounts (idempotent) |
 | `npm run seed:fresh` | Wipe all data and reseed |
+| `npm run install:clients` | Install `client/` and `admin/` dependencies |
+| `npm run dev:client` | Start the passenger site on port 3000 |
+| `npm run dev:admin` | Start the admin console on port 3001 |
+| `npm run build:clients` | Production build for both web apps |
 
 ## Seeded accounts
 
@@ -70,13 +124,21 @@ Base URL: `/api/v1`
 
 ### Auth
 
+Better Auth serves the login system under `/api/auth` (not `/api/v1`):
+
 | Method | Endpoint | Access | Description |
 | --- | --- | --- | --- |
-| POST | `/auth/register` | Public | Create a passenger account |
-| POST | `/auth/login` | Public | Get a JWT |
-| GET | `/auth/me` | Auth | Current user profile |
+| POST | `/api/auth/sign-up/email` | Public | Create an account (`name`, `email`, `password`, optional `phone`) |
+| POST | `/api/auth/sign-in/email` | Public | Sign in and receive the session cookie |
+| POST | `/api/auth/sign-out` | Auth | Destroy the current session |
+| GET | `/api/auth/get-session` | Cookie | Current session and user |
 
-Send the token as `Authorization: Bearer <token>`.
+API routes under `/api/v1` accept the session cookie (`credentials: "include"` in the
+browser). `GET /api/v1/auth/me` returns the signed-in user. There is no bearer token.
+
+Seed accounts created by the old JWT flow are linked automatically: their bcrypt
+hashes are copied into Better Auth credential accounts on server start and during
+`npm run seed`.
 
 ### Stations
 
@@ -140,17 +202,18 @@ If payment never arrives, the sweeper releases the seats and marks the booking `
 ### Example requests
 
 ```bash
-# Login
-curl -X POST http://localhost:5000/api/v1/auth/login \
+# Sign in (saves the session cookie)
+curl -c cookies.txt -X POST http://localhost:5000/api/auth/sign-in/email \
   -H "Content-Type: application/json" \
+  -H "Origin: http://localhost:3000" \
   -d '{"email":"passenger@railway.test","password":"Passenger@123"}'
 
 # Search trips (Dhaka → Chattogram tomorrow)
 curl "http://localhost:5000/api/v1/trips?from=DAKA&to=CTG&date=2026-12-05"
 
-# Create a booking
-curl -X POST http://localhost:5000/api/v1/bookings \
-  -H "Authorization: Bearer <token>" -H "Content-Type: application/json" \
+# Create a booking (send the session cookie)
+curl -b cookies.txt -X POST http://localhost:5000/api/v1/bookings \
+  -H "Content-Type: application/json" \
   -d '{
     "tripId": "<tripId>",
     "seatNumbers": ["A1-01", "A1-02"],
@@ -162,8 +225,8 @@ curl -X POST http://localhost:5000/api/v1/bookings \
   }'
 
 # Pay (mock)
-curl -X POST http://localhost:5000/api/v1/bookings/<bookingId>/pay \
-  -H "Authorization: Bearer <token>" -H "Content-Type: application/json" \
+curl -b cookies.txt -X POST http://localhost:5000/api/v1/bookings/<bookingId>/pay \
+  -H "Content-Type: application/json" \
   -d '{"method":"bkash"}'
 ```
 
@@ -186,21 +249,26 @@ Validation errors return `422` with a Zod field map; duplicate keys return `409`
 ## Project structure
 
 ```
-src/
+client/                  Passenger Next.js app (port 3000)
+admin/                   Admin console Next.js app (port 3001)
+src/                     Express API
   app.ts                 Express app (middleware + routes)
   server.ts              Boot: DB connect, HTTP server, graceful shutdown
   config/                env validation, Mongo connection
   middlewares/           auth, validation, error handling, 404
   models/                User, Station, Train, Trip, Booking
+  lib/
+    auth.ts              Better Auth instance (MongoDB adapter, bcrypt passwords)
+    legacy-credentials.ts links old bcrypt users to Better Auth accounts
   modules/
-    auth/                register, login, me
+    auth/                current user (`/auth/me`)
     stations/            station CRUD
     trains/              train CRUD
     trips/               trip search, schedule, seat release helpers
     bookings/            booking, payment, cancellation, PNR lookup
     admin/               dashboard stats, user list
   jobs/                  expired seat-lock sweeper
-  utils/                 errors, JWT, PNR, dates, seat generation
+  utils/                 errors, PNR, dates, seat generation
   seed/                  catalog + demo accounts
 ```
 

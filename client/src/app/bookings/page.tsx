@@ -34,7 +34,7 @@ const tabs: { value: "" | BookingStatus; label: string }[] = [
 
 export default function BookingsPage() {
   const router = useRouter()
-  const { user, token, ready, logout } = useAuth()
+  const { user, ready, logout } = useAuth()
 
   const [status, setStatus] = useState<"" | BookingStatus>("")
   const [page, setPage] = useState(1)
@@ -56,19 +56,19 @@ export default function BookingsPage() {
 
   const load = useCallback(
     async (signal?: AbortSignal) => {
-      if (!token) return
+      if (!user) return
       setLoading(true)
       setError("")
 
       try {
         const query = buildQuery({ status: status || undefined, page, limit: 6 })
-        const response = await api<Booking[]>(`/bookings/my${query}`, { token, signal })
+        const response = await api<Booking[]>(`/bookings/my${query}`, { signal })
         setBookings(response.data)
         setMeta(response.meta ?? null)
       } catch (err) {
         if (signal?.aborted) return
         if (err instanceof ApiError && err.status === 401) {
-          logout()
+          void logout()
           router.replace("/login?next=%2Fbookings")
           return
         }
@@ -77,7 +77,7 @@ export default function BookingsPage() {
         if (!signal?.aborted) setLoading(false)
       }
     },
-    [token, status, page, logout, router],
+    [user, status, page, logout, router],
   )
 
   useEffect(() => {
@@ -88,7 +88,7 @@ export default function BookingsPage() {
 
   async function handleLookup(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!token) return
+    if (!user) return
 
     const value = pnr.trim().toUpperCase()
     if (!value) {
@@ -100,7 +100,7 @@ export default function BookingsPage() {
     setLookupError("")
 
     try {
-      const response = await api<Booking>(`/bookings/pnr/${encodeURIComponent(value)}`, { token })
+      const response = await api<Booking>(`/bookings/pnr/${encodeURIComponent(value)}`)
       router.push(`/bookings/${response.data._id}`)
     } catch (err) {
       setLookupError(err instanceof ApiError ? err.message : "Could not find that booking")

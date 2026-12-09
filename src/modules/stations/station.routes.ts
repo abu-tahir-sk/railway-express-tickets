@@ -1,9 +1,9 @@
 import { Router } from "express"
 
-import { authenticate, authorize } from "../../middlewares/auth"
-import { validate } from "../../middlewares/validate"
-import * as stationController from "./station.controller"
-import { createStationSchema, listStationsSchema, updateStationSchema } from "./station.schema"
+import { authenticate, authorize } from "../../middlewares/auth.js"
+import { validate } from "../../middlewares/validate.js"
+import * as stationController from "./station.controller.js"
+import { createStationSchema, listStationsSchema, updateStationSchema } from "./station.schema.js"
 
 const router = Router()
 

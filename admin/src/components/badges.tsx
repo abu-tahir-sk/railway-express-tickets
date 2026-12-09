@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui"
-import { BOOKING_STATUS_LABELS, TRAIN_TYPE_LABELS } from "@/lib/format"
+import { BOOKING_STATUS_LABELS, ROLE_LABELS, TRAIN_TYPE_LABELS } from "@/lib/format"
 import type { BookingStatus, Role, TrainType, TripStatus } from "@/lib/types"
 
 const bookingTones = {
@@ -13,8 +13,14 @@ export function BookingStatusBadge({ status }: { status: BookingStatus }) {
   return <Badge tone={bookingTones[status]}>{BOOKING_STATUS_LABELS[status]}</Badge>
 }
 
+const roleTones = {
+  passenger: "blue",
+  operator: "amber",
+  admin: "purple",
+} as const
+
 export function RoleBadge({ role }: { role: Role }) {
-  return <Badge tone={role === "admin" ? "purple" : "blue"}>{role === "admin" ? "Admin" : "Passenger"}</Badge>
+  return <Badge tone={roleTones[role] ?? "slate"}>{ROLE_LABELS[role] ?? role}</Badge>
 }
 
 const tripTones = {

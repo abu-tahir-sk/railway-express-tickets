@@ -1,12 +1,12 @@
-import { Booking } from "../../models/booking.model"
-import { Station } from "../../models/station.model"
-import { Train } from "../../models/train.model"
-import { Trip } from "../../models/trip.model"
-import { User } from "../../models/user.model"
-import { buildPaginationMeta, type PaginationMeta } from "../../utils/apiResponse"
+import { Booking } from "../../models/booking.model.js"
+import { Station } from "../../models/station.model.js"
+import { Train } from "../../models/train.model.js"
+import { Trip } from "../../models/trip.model.js"
+import { User, type Role } from "../../models/user.model.js"
+import { buildPaginationMeta, type PaginationMeta } from "../../utils/apiResponse.js"
 
 export interface DashboardStats {
-  users: { total: number; admins: number; passengers: number }
+  users: { total: number; admins: number; operators: number; passengers: number }
   catalog: { trains: number; stations: number; trips: number }
   bookings: { total: number; pending: number; confirmed: number; cancelled: number; expired: number }
   revenue: { total: number; currency: string }
@@ -14,10 +14,11 @@ export interface DashboardStats {
 }
 
 export async function getDashboardStats(): Promise<DashboardStats> {
-  const [totalUsers, admins, passengers, trains, stations, trips, totalBookings, statusGroups, revenue, recentBookings] =
+  const [totalUsers, admins, operators, passengers, trains, stations, trips, totalBookings, statusGroups, revenue, recentBookings] =
     await Promise.all([
       User.countDocuments(),
       User.countDocuments({ role: "admin" }),
+      User.countDocuments({ role: "operator" }),
       User.countDocuments({ role: "passenger" }),
       Train.countDocuments({ isActive: true }),
       Station.countDocuments({ isActive: true }),
@@ -38,7 +39,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   const statusCount = (status: string) => statusGroups.find((group) => group._id === status)?.count ?? 0
 
   return {
-    users: { total: totalUsers, admins, passengers },
+    users: { total: totalUsers, admins, operators, passengers },
     catalog: { trains, stations, trips },
     bookings: {
       total: totalBookings,
@@ -64,4 +65,12 @@ export async function listUsers(page: number, limit: number, role?: string): Pro
   ])
 
   return { items, meta: buildPaginationMeta(page, limit, total) }
+}
+
+/**
+ * Changes a user's role. Staff permissions are enforced by the route, and the
+ * role value is validated against the three approved roles before it gets here.
+ */
+export async function updateUserRole(userId: string, role: Role) {
+  return User.findByIdAndUpdate(userId, { role }, { new: true, runValidators: true })
 }

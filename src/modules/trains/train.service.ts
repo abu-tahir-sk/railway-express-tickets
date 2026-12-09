@@ -1,8 +1,8 @@
-import { Train, type TrainDocument } from "../../models/train.model"
-import { buildPaginationMeta, type PaginationMeta } from "../../utils/apiResponse"
-import { AppError } from "../../utils/AppError"
-import { escapeRegex } from "../../utils/escapeRegex"
-import type { CreateTrainInput, ListTrainsInput, UpdateTrainInput } from "./train.schema"
+import { Train, type TrainDocument } from "../../models/train.model.js"
+import { buildPaginationMeta, type PaginationMeta } from "../../utils/apiResponse.js"
+import { AppError } from "../../utils/AppError.js"
+import { escapeRegex } from "../../utils/escapeRegex.js"
+import type { CreateTrainInput, ListTrainsInput, UpdateTrainInput } from "./train.schema.js"
 
 export async function listTrains(input: ListTrainsInput): Promise<{ items: TrainDocument[]; meta: PaginationMeta }> {
   const filter: Record<string, unknown> = { isActive: true }

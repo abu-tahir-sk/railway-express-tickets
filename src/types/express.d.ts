@@ -1,4 +1,4 @@
-import type { Role } from "../models/user.model"
+import type { Role } from "../models/user.model.js"
 
 declare global {
   namespace Express {

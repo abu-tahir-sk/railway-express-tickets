@@ -1,11 +1,11 @@
 import { Router } from "express"
 
-import adminRoutes from "../modules/admin/admin.routes"
-import authRoutes from "../modules/auth/auth.routes"
-import bookingRoutes from "../modules/bookings/booking.routes"
-import stationRoutes from "../modules/stations/station.routes"
-import trainRoutes from "../modules/trains/train.routes"
-import tripRoutes from "../modules/trips/trip.routes"
+import adminRoutes from "../modules/admin/admin.routes.js"
+import authRoutes from "../modules/auth/auth.routes.js"
+import bookingRoutes from "../modules/bookings/booking.routes.js"
+import stationRoutes from "../modules/stations/station.routes.js"
+import trainRoutes from "../modules/trains/train.routes.js"
+import tripRoutes from "../modules/trips/trip.routes.js"
 
 const router = Router()
 

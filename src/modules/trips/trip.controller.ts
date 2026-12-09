@@ -1,9 +1,9 @@
 import type { Request, Response } from "express"
 
-import { sendSuccess } from "../../utils/apiResponse"
-import { asyncHandler } from "../../utils/asyncHandler"
-import * as tripService from "./trip.service"
-import type { CreateTripInput, ListTripsInput, UpdateTripInput } from "./trip.schema"
+import { sendSuccess } from "../../utils/apiResponse.js"
+import { asyncHandler } from "../../utils/asyncHandler.js"
+import * as tripService from "./trip.service.js"
+import type { CreateTripInput, ListTripsInput, UpdateTripInput } from "./trip.schema.js"
 
 export const list = asyncHandler(async (req: Request, res: Response) => {
   const { items, meta } = await tripService.listTrips(req.query as unknown as ListTripsInput)

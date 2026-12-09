@@ -1,11 +1,13 @@
-import { connectDB, disconnectDB } from "../config/db"
-import { env } from "../config/env"
-import { Booking } from "../models/booking.model"
-import { Station, type StationDocument } from "../models/station.model"
-import { Train, type ICoach, type SeatClass, type TrainType } from "../models/train.model"
-import { Trip } from "../models/trip.model"
-import { User } from "../models/user.model"
-import { buildTripSeats } from "../utils/seat"
+import { connectDB, disconnectDB } from "../config/db.js"
+import { env } from "../config/env.js"
+import { authMongoClient } from "../lib/auth.js"
+import { syncLegacyCredentials } from "../lib/legacy-credentials.js"
+import { Booking } from "../models/booking.model.js"
+import { Station, type StationDocument } from "../models/station.model.js"
+import { Train, type ICoach, type SeatClass, type TrainType } from "../models/train.model.js"
+import { Trip } from "../models/trip.model.js"
+import { User } from "../models/user.model.js"
+import { buildTripSeats } from "../utils/seat.js"
 
 const DHAKA_OFFSET_MS = 6 * 60 * 60 * 1000
 const SEED_DAYS = 7
@@ -160,6 +162,8 @@ async function seed(): Promise<void> {
       Train.deleteMany({}),
       Station.deleteMany({}),
       User.deleteMany({}),
+      authMongoClient.db().collection("sessions").deleteMany({}),
+      authMongoClient.db().collection("accounts").deleteMany({}),
     ])
   }
 
@@ -262,6 +266,8 @@ async function seed(): Promise<void> {
     }
   }
 
+  const linkedAccounts = await syncLegacyCredentials()
+
   // eslint-disable-next-line no-console
   console.log("Seed complete")
   // eslint-disable-next-line no-console
@@ -274,13 +280,15 @@ async function seed(): Promise<void> {
   console.log(`  Admin    : ${admin?.email} / ${env.ADMIN_PASSWORD}`)
   // eslint-disable-next-line no-console
   console.log("  Passenger: passenger@railway.test / Passenger@123")
+  // eslint-disable-next-line no-console
+  console.log(`  Better Auth accounts linked: ${linkedAccounts}`)
 
-  await disconnectDB()
+  await Promise.allSettled([disconnectDB(), authMongoClient.close()])
 }
 
 seed().catch(async (error) => {
   // eslint-disable-next-line no-console
   console.error("Seed failed:", error)
-  await disconnectDB().catch(() => undefined)
+  await Promise.allSettled([disconnectDB(), authMongoClient.close()])
   process.exit(1)
 })

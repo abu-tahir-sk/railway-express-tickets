@@ -1,7 +1,7 @@
 import { z } from "zod"
 
-import { SEAT_CLASSES } from "../../models/train.model"
-import { TRIP_STATUSES } from "../../models/trip.model"
+import { SEAT_CLASSES } from "../../models/train.model.js"
+import { TRIP_STATUSES } from "../../models/trip.model.js"
 
 const objectId = z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid id")
 
@@ -27,8 +27,8 @@ const baseTripSchema = z.object({
   trainId: objectId,
   from: objectId,
   to: objectId,
-  departureAt: z.coerce.date({ invalid_type_error: "Invalid departure date" }),
-  arrivalAt: z.coerce.date({ invalid_type_error: "Invalid arrival date" }),
+  departureAt: z.coerce.date({ message: "Invalid departure date" }),
+  arrivalAt: z.coerce.date({ message: "Invalid arrival date" }),
   fares: faresSchema,
   status: z.enum(TRIP_STATUSES).optional(),
   isActive: z.boolean().optional(),
@@ -45,8 +45,8 @@ export const createTripSchema = baseTripSchema
   })
 
 export const updateTripSchema = z.object({
-  departureAt: z.coerce.date({ invalid_type_error: "Invalid departure date" }).optional(),
-  arrivalAt: z.coerce.date({ invalid_type_error: "Invalid arrival date" }).optional(),
+  departureAt: z.coerce.date({ message: "Invalid departure date" }).optional(),
+  arrivalAt: z.coerce.date({ message: "Invalid arrival date" }).optional(),
   fares: faresSchema.partial().optional(),
   status: z.enum(TRIP_STATUSES).optional(),
   isActive: z.boolean().optional(),
