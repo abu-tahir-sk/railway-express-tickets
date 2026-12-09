@@ -48,6 +48,12 @@ export interface Coach {
   seats: number
 }
 
+export interface TrainOwner {
+  _id: string
+  name: string
+  email: string
+}
+
 export interface Train {
   _id: string
   name: string
@@ -56,6 +62,7 @@ export interface Train {
   operator?: string
   coaches: Coach[]
   isActive: boolean
+  createdBy?: TrainOwner | string
   createdAt?: string
 }
 
@@ -161,5 +168,3 @@ export interface PaginationMeta {
 export type ApiSuccess<T> = { success: true; data: T; meta?: PaginationMeta }
 
 export type ApiEnvelope<T> = ApiSuccess<T> | { success: false; message: string; details?: unknown }
-
-

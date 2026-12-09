@@ -82,8 +82,8 @@ export function TripsView() {
       </div>
 
       <SearchForm
-        variant="compact"
-        initial={{ from: from || undefined, to: to || undefined, date: date || undefined, seatClass }}
+        compact
+        initial={{ from: from || undefined, to: to || undefined, date: date || undefined }}
       />
 
       <div className="mt-6 flex items-center justify-between gap-3">
@@ -150,3 +150,4 @@ export function TripsView() {
     </div>
   )
 }
+

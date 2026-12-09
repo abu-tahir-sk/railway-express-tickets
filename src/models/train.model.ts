@@ -1,4 +1,4 @@
-import { model, Schema, type HydratedDocument, type Model } from "mongoose"
+import { model, Schema, type HydratedDocument, type Model, type Types } from "mongoose"
 
 export const TRAIN_TYPES = ["intercity", "express", "mail", "local"] as const
 export type TrainType = (typeof TRAIN_TYPES)[number]
@@ -19,6 +19,8 @@ export interface ITrain {
   operator?: string
   coaches: ICoach[]
   isActive: boolean
+  /** The staff user who created this train. Operators only manage their own. */
+  createdBy: Types.ObjectId
   createdAt: Date
   updatedAt: Date
 }
@@ -41,7 +43,7 @@ const trainSchema = new Schema<ITrain, TrainModel>(
     name: { type: String, required: true, trim: true, maxlength: 80 },
     number: { type: String, required: true, unique: true, uppercase: true, trim: true, maxlength: 10 },
     type: { type: String, required: true, enum: TRAIN_TYPES },
-    operator: { type: String, trim: true, maxlength: 80, default: "Bangladesh Railway" },
+    operator: { type: String, trim: true, maxlength: 80, default: "Indian Railways" },
     coaches: {
       type: [coachSchema],
       required: true,
@@ -51,6 +53,7 @@ const trainSchema = new Schema<ITrain, TrainModel>(
       },
     },
     isActive: { type: Boolean, default: true },
+    createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
   },
   { timestamps: true },
 )

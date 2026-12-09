@@ -13,7 +13,7 @@ import { Alert, Badge, EmptyState, Spinner } from "@/components/ui"
 import { BookingStatusBadge } from "@/components/BookingStatusBadge"
 import { UserAvatar } from "@/components/UserAvatar"
 
-const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL ?? "http://localhost:3000"
+const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL ?? "http://localhost:3000/admin"
 
 export default function DashboardPage() {
   const router = useRouter()

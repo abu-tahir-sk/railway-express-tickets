@@ -12,7 +12,7 @@ export function SiteFooter() {
             </span>
             <div>
               <p className="text-base font-extrabold text-white">Railway Express</p>
-              <p className="text-[11px] uppercase tracking-[0.2em] text-brand-300">Bangladesh Rail</p>
+              <p className="text-[11px] uppercase tracking-[0.2em] text-brand-300">Rail Yatra</p>
             </div>
           </div>
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-brand-200">
@@ -46,13 +46,13 @@ export function SiteFooter() {
           <p className="text-sm font-semibold text-white">Support</p>
           <ul className="mt-4 space-y-2.5 text-sm text-brand-200">
             <li className="flex items-center gap-2">
-              <Phone className="size-4 text-brand-400" /> 16344 (Bangladesh Railway)
+              <Phone className="size-4 text-brand-400" /> 16344 (Rail Yatraway)
             </li>
             <li className="flex items-center gap-2">
               <Mail className="size-4 text-brand-400" /> support@railway.test
             </li>
             <li className="flex items-center gap-2">
-              <MapPin className="size-4 text-brand-400" /> Kamalapur, Dhaka 1000
+              <MapPin className="size-4 text-brand-400" /> New Delhi, India
             </li>
           </ul>
         </div>
@@ -60,7 +60,7 @@ export function SiteFooter() {
 
       <div className="border-t border-white/10">
         <div className="container-page flex flex-col items-center justify-between gap-2 py-5 text-xs text-brand-300 sm:flex-row">
-          <p>© {new Date().getFullYear()} Railway Express. Demo project — not affiliated with Bangladesh Railway.</p>
+          <p>© {new Date().getFullYear()} Railway Express. Demo project — not affiliated with Rail Yatraway.</p>
           <p>Seats are held for 10 minutes while payment is pending.</p>
         </div>
       </div>

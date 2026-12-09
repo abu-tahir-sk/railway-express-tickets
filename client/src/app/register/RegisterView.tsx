@@ -43,7 +43,7 @@ export function RegisterView() {
     }
 
     if (phone.trim() && !/^01[3-9]\d{8}$/.test(phone.trim())) {
-      setError("Enter a valid BD phone number, e.g. 01712345678.")
+      setError("Enter a valid Indian mobile number, e.g. 9876543210.")
       return
     }
 
@@ -114,13 +114,13 @@ export function RegisterView() {
               />
             </Field>
 
-            <Field label="Phone number" htmlFor="phone" hint="Optional · Bangladesh number, e.g. 01712345678">
+            <Field label="Phone number" htmlFor="phone" hint="Optional — Indian mobile number, e.g. 9876543210">
               <Input
                 id="phone"
                 type="tel"
                 autoComplete="tel"
                 value={phone}
-                placeholder="01712345678"
+                placeholder="9876543210"
                 onChange={(event) => setPhone(event.target.value)}
               />
             </Field>

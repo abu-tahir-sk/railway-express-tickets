@@ -108,7 +108,7 @@ export default function StationsPage() {
     }
 
     if (!/^[A-Z0-9]{2,8}$/.test(payload.code)) {
-      setFormError("Code must be 2–8 letters or numbers (e.g. DAKA).")
+      setFormError("Code must be 2–8 letters or numbers (e.g. NDLS).")
       return
     }
 
@@ -292,7 +292,7 @@ export default function StationsPage() {
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editing ? `Edit ${editing.name}` : "Add a station"}
-        description="Station codes are used in trip search, e.g. DAKA for Kamalapur."
+        description="Station codes are used in trip search, e.g. NDLS for New Delhi."
         footer={
           <>
             <Button variant="outline" onClick={() => setModalOpen(false)} disabled={saving}>
@@ -310,7 +310,7 @@ export default function StationsPage() {
               id="station-name"
               value={form.name}
               onChange={(event) => setForm({ ...form, name: event.target.value })}
-              placeholder="e.g. Kamalapur Railway Station"
+              placeholder="e.g. New Delhi Railway Station"
             />
           </Field>
           <Field label="Code" htmlFor="station-code" hint="2–8 letters/numbers">
@@ -318,7 +318,7 @@ export default function StationsPage() {
               id="station-code"
               value={form.code}
               onChange={(event) => setForm({ ...form, code: event.target.value.toUpperCase() })}
-              placeholder="DAKA"
+              placeholder="NDLS"
             />
           </Field>
           <Field label="City" htmlFor="station-city">
@@ -326,7 +326,7 @@ export default function StationsPage() {
               id="station-city"
               value={form.city}
               onChange={(event) => setForm({ ...form, city: event.target.value })}
-              placeholder="Dhaka"
+              placeholder="New Delhi"
             />
           </Field>
           <Field label="Division" htmlFor="station-division" className="sm:col-span-2">
@@ -334,7 +334,7 @@ export default function StationsPage() {
               id="station-division"
               value={form.division}
               onChange={(event) => setForm({ ...form, division: event.target.value })}
-              placeholder="Optional, e.g. Dhaka"
+              placeholder="Optional, e.g. Delhi"
             />
           </Field>
         </div>

@@ -12,40 +12,40 @@ import {
 } from "lucide-react"
 
 import { SearchForm } from "@/components/SearchForm"
-import { formatMoney, todayDhaka } from "@/lib/format"
+import { formatMoney, todayIst } from "@/lib/format"
 
 export const dynamic = "force-dynamic"
 
 const popularRoutes = [
   {
-    from: "DAKA",
-    to: "CTG",
-    fromCity: "Dhaka",
-    toCity: "Chattogram",
+    from: "NDLS",
+    to: "MMCT",
+    fromCity: "New Delhi",
+    toCity: "Mumbai",
     trains: "4 trains daily",
     fare: 750,
   },
   {
-    from: "DAKA",
-    to: "SYL",
-    fromCity: "Dhaka",
-    toCity: "Sylhet",
+    from: "NDLS",
+    to: "HWH",
+    fromCity: "New Delhi",
+    toCity: "Kolkata",
     trains: "2 trains daily",
     fare: 650,
   },
   {
-    from: "DAKA",
-    to: "CXB",
-    fromCity: "Dhaka",
-    toCity: "Cox's Bazar",
+    from: "MAS",
+    to: "SBC",
+    fromCity: "Chennai",
+    toCity: "Bengaluru",
     trains: "Nightly",
     fare: 950,
   },
   {
-    from: "DAKA",
-    to: "RAJ",
-    fromCity: "Dhaka",
-    toCity: "Rajshahi",
+    from: "NDLS",
+    to: "JP",
+    fromCity: "New Delhi",
+    toCity: "Jaipur",
     trains: "2 trains daily",
     fare: 680,
   },
@@ -85,7 +85,7 @@ const steps = [
 ]
 
 export default function HomePage() {
-  const date = todayDhaka()
+  const date = todayIst()
 
   return (
     <>
@@ -98,7 +98,7 @@ export default function HomePage() {
           <div className="text-white">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-brand-100 backdrop-blur">
               <Sparkles className="size-3.5 text-sun-400" />
-              Bangladesh Railway · e-ticketing
+              Indian Railways · e-ticketing
             </span>
 
             <h1 className="mt-6 max-w-xl text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.4rem]">
@@ -106,15 +106,19 @@ export default function HomePage() {
             </h1>
 
             <p className="mt-5 max-w-lg text-base leading-relaxed text-brand-100/90">
-              Search intercity trains across Bangladesh, pick your exact seat on a live coach map and lock it in
+              Search intercity trains across India, pick your exact seat on a live coach map, and lock it in
               seconds. Simple fares, instant PNR, no queues.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
-              <div>
-                <p className="text-2xl font-extrabold text-white">7</p>
+              <Link
+                href="/search"
+                className="group rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-left transition hover:bg-white/10"
+                aria-label="Open detailed search"
+              >
+                <p className="text-2xl font-extrabold text-white transition group-hover:text-sun-400">7</p>
                 <p className="text-xs font-medium uppercase tracking-wider text-brand-300">Stations</p>
-              </div>
+              </Link>
               <div className="h-8 w-px bg-white/15" />
               <div>
                 <p className="text-2xl font-extrabold text-white">7</p>
@@ -139,7 +143,7 @@ export default function HomePage() {
           </div>
 
           <div className="lg:pl-4">
-            <SearchForm />
+            <SearchForm actionPath="/search" />
           </div>
         </div>
       </section>
@@ -168,7 +172,7 @@ export default function HomePage() {
             <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">Where are you heading?</h2>
           </div>
           <Link
-            href={`/trips?from=DAKA&to=CTG&date=${date}`}
+            href={`/trips?from=NDLS&to=MMCT&date=${date}`}
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-800 hover:text-brand-900"
           >
             Browse all trips <ArrowRight className="size-4" />

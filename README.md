@@ -1,6 +1,6 @@
 # Railway Express Tickets — API & Web Apps
 
-Train ticket booking platform for Bangladesh Railway style journeys: an **Express + MongoDB** REST API with a **passenger site** and an **admin console** built with Next.js.
+Train ticket booking platform for Indian Railways style journeys: an **Express + MongoDB** REST API with a **passenger site** and an **admin console** built with Next.js.
 
 ## Features
 
@@ -8,6 +8,7 @@ Train ticket booking platform for Bangladesh Railway style journeys: an **Expres
 - Admin console: role-aware dashboard, train/trip management, booking oversight, user & role management
 - Better Auth (email + password) sessions with `passenger`, `operator`, and `admin` roles
 - Station, train and trip management (stations: admin; trains/trips: admin + operator)
+- Train ownership: the API records who created each train, and operators can only list, view, edit or deactivate their own trains (admins manage all trains)
 - Trip search by route, date and seat class
 - Per-trip seat map with `available` / `locked` / `booked` states
 - Safe booking flow: seats are **atomically locked** for 10 minutes while payment is pending
@@ -52,15 +53,15 @@ The repository also ships two Next.js 16 (App Router) front-ends that talk to th
 | App | Folder | Port | Description |
 | --- | --- | --- | --- |
 | Passenger site | `client/` | 3000 | Search trips, pick seats, book, pay (mock), manage bookings |
-| Admin console | `admin/` | 3001 | Dashboard, stations, trains, trips, bookings, users |
+| Admin console | `admin/` | 3001 | Served at http://localhost:3000/admin through the client app's rewrite proxy |
 
 Both are TypeScript + Tailwind CSS 4 and share the Better Auth session cookie issued by the API.
 
 ```bash
 npm run install:clients   # first time only: install client/ and admin/ deps
 
-npm run dev:client        # http://localhost:3000
-npm run dev:admin         # http://localhost:3001
+npm run dev:client        # http://localhost:3000 (passenger site)
+npm run dev:admin         # http://localhost:3001 (shown at http://localhost:3000/admin)
 npm run build:clients     # production build for both apps
 ```
 
@@ -70,6 +71,7 @@ Each app reads `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_AUTH_URL` from its own `.e
 # client/.env.local
 NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
 NEXT_PUBLIC_AUTH_URL=http://localhost:5000/api/auth
+NEXT_PUBLIC_ADMIN_URL=http://localhost:3000/admin
 
 # admin/.env.local
 NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
@@ -83,9 +85,10 @@ The API must allow both origins. The default `CORS_ORIGINS` already includes the
 CORS_ORIGINS=http://localhost:3000,http://localhost:3001,http://localhost:5173
 ```
 
-Sign in with the seeded accounts above. Admin and Operator accounts can open the admin
-console; the admin app rejects and signs out passenger sessions. Operators only see the
-pages their role allows (dashboard, trains, trips, bookings); Users & roles is Admin-only.
+Sign in with the seeded accounts above. Admin and Operator accounts can open the staff
+console at **http://localhost:3000/admin** (or directly on port 3001); the admin app rejects
+and signs out passenger sessions. Operators only see the pages their role allows
+(dashboard, trains, trips, bookings); Users & roles is Admin-only.
 
 Auth is handled by [Better Auth](https://www.better-auth.com), mounted on the API at
 `/api/auth`. The browser receives an `HttpOnly` session cookie, so the web apps never
@@ -107,7 +110,7 @@ Because cookies ignore ports, the session is shared between `localhost:3000`,
 | `npm run seed:fresh` | Wipe all data and reseed |
 | `npm run install:clients` | Install `client/` and `admin/` dependencies |
 | `npm run dev:client` | Start the passenger site on port 3000 |
-| `npm run dev:admin` | Start the admin console on port 3001 |
+| `npm run dev:admin` | Start the staff console on port 3001 (proxied to http://localhost:3000/admin) |
 | `npm run build:clients` | Production build for both web apps |
 
 ## Seeded accounts
@@ -115,9 +118,12 @@ Because cookies ignore ports, the session is shared between `localhost:3000`,
 | Role | Email | Password |
 | --- | --- | --- |
 | Admin | `admin@railway.test` | `Admin@12345` |
+| Operator | `operator@railway.test` | `Operator@123` |
 | Passenger | `passenger@railway.test` | `Passenger@123` |
 
-Seeded catalog: 7 stations, 7 intercity trains, and trips for the next 7 days in both directions.
+Seeded catalog: 7 stations, 7 Indian trains, and trips for the next 7 days in both directions.
+Seeded trains are owned by the admin, so the demo operator starts with an empty fleet and
+only sees trains they create.
 
 ## API overview
 
@@ -161,11 +167,19 @@ hashes are copied into Better Auth credential accounts on server start and durin
 | PATCH | `/trains/:id` | Admin / Operator | Update train |
 | DELETE | `/trains/:id` | Admin / Operator | Deactivate train |
 
+Each train stores `createdBy` (the staff user who saved it). Conventions:
+
+- Anonymous visitors and passengers get the full active train catalog.
+- An authenticated **operator** only sees trains they created, and `GET /trains/:id`,
+  `PATCH /trains/:id`, `DELETE /trains/:id` return `403` for anyone else's train.
+- An **admin** sees and manages every train. The console shows an "Added by" column and
+  disables edit/deactivate for trains the signed-in operator does not own.
+
 ### Trips
 
 | Method | Endpoint | Access | Description |
 | --- | --- | --- | --- |
-| GET | `/trips?from=DAKA&to=CTG&date=2026-12-05&class=ac` | Public | Search trips (`from`/`to` accept station id or code) |
+| GET | `/trips?from=NDLS&to=MMCT&date=2026-12-05&class=ac` | Public | Search trips (`from`/`to` accept station id or code) |
 | GET | `/trips/:id` | Public | Trip details with full seat map |
 | POST | `/trips` | Admin / Operator | Schedule a trip (seats are generated from the train) |
 | PATCH | `/trips/:id` | Admin / Operator | Update times, fares, status |
@@ -192,12 +206,13 @@ hashes are copied into Better Auth credential accounts on server start and durin
 | PATCH | `/admin/users/:id/role` | Admin | Change a user's role (`passenger`, `operator`, `admin`) |
 
 > Role checks mirror the SRS permission matrix: PERM-006 (view all bookings) and PERM-007
-> (manage trains) are Admin/Operator; PERM-009 (manage users and roles) is Admin-only.
+> (manage trains) are Admin/Operator. Within train management, operators are scoped to
+> trains they created; PERM-009 (manage users and roles) is Admin-only.
 > Station management stays Admin-only, and the console hides links a role cannot use.
 
 ## Booking flow
 
-1. `GET /trips?from=DAKA&to=CTG&date=YYYY-MM-DD` → pick a trip.
+1. `GET /trips?from=NDLS&to=MMCT&date=YYYY-MM-DD` → pick a trip.
 2. `GET /trips/:id` → pick seat numbers, e.g. `A1-01`, `B2-14`.
 3. `POST /bookings` with seats + passengers → seats become `locked` for `SEAT_LOCK_MINUTES` (default 10) and a PNR is issued.
 4. `POST /bookings/:id/pay` → seats become `booked`, booking becomes `confirmed`.
@@ -214,8 +229,8 @@ curl -c cookies.txt -X POST http://localhost:5000/api/auth/sign-in/email \
   -H "Origin: http://localhost:3000" \
   -d '{"email":"passenger@railway.test","password":"Passenger@123"}'
 
-# Search trips (Dhaka → Chattogram tomorrow)
-curl "http://localhost:5000/api/v1/trips?from=DAKA&to=CTG&date=2026-12-05"
+# Search trips (New Delhi → Mumbai tomorrow)
+curl "http://localhost:5000/api/v1/trips?from=NDLS&to=MMCT&date=2026-12-05"
 
 # Create a booking (send the session cookie)
 curl -b cookies.txt -X POST http://localhost:5000/api/v1/bookings \
@@ -227,7 +242,7 @@ curl -b cookies.txt -X POST http://localhost:5000/api/v1/bookings \
       {"name": "Rahim Uddin", "age": 32, "gender": "male"},
       {"name": "Karim Uddin", "age": 28, "gender": "male"}
     ],
-    "contactPhone": "01712345678"
+    "contactPhone": "9876543210"
   }'
 
 # Pay (mock)
@@ -256,7 +271,7 @@ Validation errors return `422` with a Zod field map; duplicate keys return `409`
 
 ```
 client/                  Passenger Next.js app (port 3000)
-admin/                   Admin console Next.js app (port 3001)
+admin/                   Admin console Next.js app (port 3001, proxied at /admin)
 src/                     Express API
   app.ts                 Express app (middleware + routes)
   server.ts              Boot: DB connect, HTTP server, graceful shutdown
@@ -283,4 +298,4 @@ src/                     Express API
 - Payments are **mocked**; no gateway integration. Swap `payBooking` for a real provider when needed.
 - Seat locking uses atomic `findOneAndUpdate`-style array filters, so two passengers cannot grab the same seat.
 - Fares are stored per trip and copied onto each seat, so changing trip fares also updates unsold seats.
-- Trips are stored in UTC; the `date` filter is interpreted as a Bangladesh (UTC+6) calendar day.
+- Trips are stored in UTC; the `date` filter is interpreted as an India (UTC+5:30 / IST) calendar day.

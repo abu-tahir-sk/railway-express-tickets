@@ -17,11 +17,11 @@ import { api, ApiError, buildQuery } from "@/lib/api"
 import { useAuth } from "@/lib/auth-context"
 import {
   classLabel,
-  dhakaInputToIso,
+  istInputToIso,
   formatDate,
   formatDateTime,
   formatMoney,
-  toDhakaInput,
+  toIstInput,
 } from "@/lib/format"
 import type { Fares, PaginationMeta, SeatClass, Station, Train, Trip, TripStatus } from "@/lib/types"
 import {
@@ -55,8 +55,8 @@ function defaultForm(stations: Station[], trains: Train[]): TripFormState {
     trainId: trains[0]?._id ?? "",
     from: stations[0]?._id ?? "",
     to: stations[1]?._id ?? "",
-    departureAt: toDhakaInput(new Date(tomorrow).toISOString()),
-    arrivalAt: toDhakaInput(new Date(tomorrow + 5 * 60 * 60 * 1000).toISOString()),
+    departureAt: toIstInput(new Date(tomorrow).toISOString()),
+    arrivalAt: toIstInput(new Date(tomorrow + 5 * 60 * 60 * 1000).toISOString()),
     fares: { ac: "1200", non_ac: "650", sleeper: "450" },
     status: "scheduled",
   }
@@ -171,8 +171,8 @@ export default function TripsPage() {
       trainId: trip.train._id,
       from: trip.from._id,
       to: trip.to._id,
-      departureAt: toDhakaInput(trip.departureAt),
-      arrivalAt: toDhakaInput(trip.arrivalAt),
+      departureAt: toIstInput(trip.departureAt),
+      arrivalAt: toIstInput(trip.arrivalAt),
       fares: {
         ac: String(trip.fares.ac),
         non_ac: String(trip.fares.non_ac),
@@ -193,8 +193,8 @@ export default function TripsPage() {
       return
     }
 
-    const departureAt = dhakaInputToIso(form.departureAt)
-    const arrivalAt = dhakaInputToIso(form.arrivalAt)
+    const departureAt = istInputToIso(form.departureAt)
+    const arrivalAt = istInputToIso(form.arrivalAt)
 
     if (new Date(arrivalAt).getTime() <= new Date(departureAt).getTime()) {
       setFormError("Arrival must be after departure.")
@@ -579,7 +579,7 @@ export default function TripsPage() {
         )}
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Field label="Departure (Dhaka time)" htmlFor="trip-departure">
+          <Field label="Departure (IST)" htmlFor="trip-departure">
             <Input
               id="trip-departure"
               type="datetime-local"
@@ -587,7 +587,7 @@ export default function TripsPage() {
               onChange={(event) => setForm({ ...form, departureAt: event.target.value })}
             />
           </Field>
-          <Field label="Arrival (Dhaka time)" htmlFor="trip-arrival">
+          <Field label="Arrival (IST)" htmlFor="trip-arrival">
             <Input
               id="trip-arrival"
               type="datetime-local"

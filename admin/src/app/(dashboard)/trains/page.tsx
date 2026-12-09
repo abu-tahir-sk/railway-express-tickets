@@ -42,7 +42,7 @@ const emptyForm: TrainFormState = {
   name: "",
   number: "",
   type: "intercity",
-  operator: "Bangladesh Railway",
+  operator: "Indian Railways",
   coaches: [{ code: "A1", class: "ac", seats: "40" }],
 }
 
@@ -235,7 +235,7 @@ export default function TrainsPage() {
       <PageHeader
         eyebrow="Fleet"
         title="Trains"
-        description="Train profiles and coach layouts. New trips copy seats from the coach layout below."
+        description="Train profiles and coach layouts. Operators only see and manage the trains they created."
         actions={
           <Button onClick={openCreate}>
             <Plus className="size-4" /> Add train
@@ -323,12 +323,16 @@ export default function TrainsPage() {
                   <th>Coach layout</th>
                   <th>Seats</th>
                   <th>Operator</th>
+                  <th>Added by</th>
                   <th className="text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {trains.map((train) => {
                   const seats = train.coaches.reduce((sum, coach) => sum + coach.seats, 0)
+                  const owner = typeof train.createdBy === "object" ? train.createdBy : null
+                  const ownerId = typeof train.createdBy === "string" ? train.createdBy : train.createdBy?._id
+                  const canManage = user?.role === "admin" || ownerId === user?.id
                   return (
                     <tr key={train._id} className="table-row">
                       <td>
@@ -354,26 +358,44 @@ export default function TrainsPage() {
                       </td>
                       <td className="font-semibold text-slate-800">{seats}</td>
                       <td className="text-xs text-slate-500">{train.operator || "—"}</td>
+                      <td className="text-xs text-slate-500">
+                        {owner ? (
+                          <>
+                            <p className="font-medium text-slate-700">{owner.name}</p>
+                            <p className="text-[11px] text-slate-400">{owner.email}</p>
+                          </>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
                       <td>
                         <div className="flex items-center justify-end gap-1">
-                          <button
-                            type="button"
-                            onClick={() => openEdit(train)}
-                            className="grid size-8 place-items-center rounded-lg text-slate-500 transition hover:bg-brand-50 hover:text-brand-800"
-                            aria-label={`Edit ${train.name}`}
-                            title="Edit"
-                          >
-                            <Pencil className="size-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeactivating(train)}
-                            className="grid size-8 place-items-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
-                            aria-label={`Deactivate ${train.name}`}
-                            title="Deactivate"
-                          >
-                            <Power className="size-4" />
-                          </button>
+                          {canManage ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => openEdit(train)}
+                                className="grid size-8 place-items-center rounded-lg text-slate-500 transition hover:bg-brand-50 hover:text-brand-800"
+                                aria-label={`Edit ${train.name}`}
+                                title="Edit"
+                              >
+                                <Pencil className="size-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeactivating(train)}
+                                className="grid size-8 place-items-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
+                                aria-label={`Deactivate ${train.name}`}
+                                title="Deactivate"
+                              >
+                                <Power className="size-4" />
+                              </button>
+                            </>
+                          ) : (
+                            <span className="text-[11px] font-medium text-slate-400" title="Only the creator can manage this train">
+                              View only
+                            </span>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -437,7 +459,7 @@ export default function TrainsPage() {
               id="train-operator"
               value={form.operator}
               onChange={(event) => setForm({ ...form, operator: event.target.value })}
-              placeholder="Bangladesh Railway"
+              placeholder="Indian Railways"
             />
           </Field>
         </div>

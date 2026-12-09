@@ -206,7 +206,7 @@ export default function AdminLoginPage() {
           <p className="mt-6 text-center text-xs text-slate-400">
             Passenger app?{" "}
             <Link
-              href={process.env.NEXT_PUBLIC_CLIENT_URL ?? "http://localhost:3001"}
+              href={process.env.NEXT_PUBLIC_CLIENT_URL ?? "http://localhost:3000"}
               className="font-semibold text-brand-700 hover:underline"
             >
               Go to Railway Express

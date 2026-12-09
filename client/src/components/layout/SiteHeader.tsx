@@ -15,7 +15,7 @@ const links = [
   { href: "/bookings", label: "My bookings" },
 ]
 
-const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL ?? "http://localhost:3000"
+const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL ?? "http://localhost:3000/admin"
 
 function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname.startsWith(href)
@@ -75,7 +75,7 @@ export function SiteHeader() {
           <span className="leading-tight">
             <span className="block text-base font-extrabold tracking-tight text-ink">Railway Express</span>
             <span className="block text-[11px] font-medium uppercase tracking-[0.14em] text-brand-700">
-              Bangladesh Rail
+              Rail Yatra
             </span>
           </span>
         </Link>

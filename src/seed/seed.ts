@@ -9,19 +9,19 @@ import { Trip } from "../models/trip.model.js"
 import { User } from "../models/user.model.js"
 import { buildTripSeats } from "../utils/seat.js"
 
-const DHAKA_OFFSET_MS = 6 * 60 * 60 * 1000
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000
 const SEED_DAYS = 7
 
 const fresh = process.argv.includes("--fresh")
 
 const stationSeed = [
-  { name: "Kamalapur Railway Station", code: "DAKA", city: "Dhaka", division: "Dhaka" },
-  { name: "Chattogram Railway Station", code: "CTG", city: "Chattogram", division: "Chattogram" },
-  { name: "Sylhet Railway Station", code: "SYL", city: "Sylhet", division: "Sylhet" },
-  { name: "Rajshahi Railway Station", code: "RAJ", city: "Rajshahi", division: "Rajshahi" },
-  { name: "Khulna Railway Station", code: "KHL", city: "Khulna", division: "Khulna" },
-  { name: "Cox's Bazar Railway Station", code: "CXB", city: "Cox's Bazar", division: "Chattogram" },
-  { name: "Mymensingh Railway Station", code: "MYM", city: "Mymensingh", division: "Mymensingh" },
+  { name: "New Delhi Railway Station", code: "NDLS", city: "New Delhi", division: "Delhi" },
+  { name: "Mumbai Central", code: "MMCT", city: "Mumbai", division: "Maharashtra" },
+  { name: "Howrah Junction", code: "HWH", city: "Kolkata", division: "West Bengal" },
+  { name: "MGR Chennai Central", code: "MAS", city: "Chennai", division: "Tamil Nadu" },
+  { name: "KSR Bengaluru City Junction", code: "SBC", city: "Bengaluru", division: "Karnataka" },
+  { name: "Jaipur Junction", code: "JP", city: "Jaipur", division: "Rajasthan" },
+  { name: "Lucknow Charbagh NR", code: "LKO", city: "Lucknow", division: "Uttar Pradesh" },
 ]
 
 function coaches(ac: number, nonAc: number, sleeper: number): ICoach[] {
@@ -58,95 +58,95 @@ interface TrainSeed {
 
 const trainSeed: TrainSeed[] = [
   {
-    name: "Subarna Express",
-    number: "701",
+    name: "Rajdhani Express",
+    number: "12952",
     type: "intercity",
-    from: "DAKA",
-    to: "CTG",
-    departure: [7, 0],
-    returnDeparture: [16, 30],
-    durationMinutes: 330,
-    fares: { ac: 1450, non_ac: 750, sleeper: 520 },
+    from: "NDLS",
+    to: "MMCT",
+    departure: [16, 30],
+    returnDeparture: [17, 0],
+    durationMinutes: 950,
+    fares: { ac: 3250, non_ac: 1850, sleeper: 980 },
   },
   {
-    name: "Mohanagar Provati",
-    number: "703",
+    name: "Duronto Express",
+    number: "12260",
     type: "intercity",
-    from: "DAKA",
-    to: "CTG",
-    departure: [15, 30],
-    returnDeparture: [7, 30],
-    durationMinutes: 360,
-    fares: { ac: 1350, non_ac: 700, sleeper: 480 },
+    from: "NDLS",
+    to: "HWH",
+    departure: [12, 40],
+    returnDeparture: [13, 10],
+    durationMinutes: 1020,
+    fares: { ac: 3450, non_ac: 1950, sleeper: 1050 },
   },
   {
-    name: "Parabat Express",
-    number: "709",
-    type: "intercity",
-    from: "DAKA",
-    to: "SYL",
-    departure: [6, 40],
-    returnDeparture: [15, 20],
+    name: "Shatabdi Express",
+    number: "12002",
+    type: "express",
+    from: "NDLS",
+    to: "LKO",
+    departure: [6, 10],
+    returnDeparture: [15, 35],
     durationMinutes: 390,
-    fares: { ac: 1250, non_ac: 650, sleeper: 450 },
+    fares: { ac: 1650, non_ac: 920, sleeper: 650 },
   },
   {
-    name: "Sundarban Express",
-    number: "725",
+    name: "Vande Bharat Express",
+    number: "20608",
     type: "intercity",
-    from: "DAKA",
-    to: "KHL",
-    departure: [8, 15],
-    returnDeparture: [21, 0],
-    durationMinutes: 420,
-    fares: { ac: 1400, non_ac: 720, sleeper: 500 },
+    from: "MAS",
+    to: "SBC",
+    departure: [5, 50],
+    returnDeparture: [14, 20],
+    durationMinutes: 270,
+    fares: { ac: 1850, non_ac: 1100, sleeper: 0 },
   },
   {
-    name: "Silk City Express",
-    number: "753",
+    name: "Pink City Express",
+    number: "12955",
     type: "intercity",
-    from: "DAKA",
-    to: "RAJ",
-    departure: [14, 40],
-    returnDeparture: [23, 10],
-    durationMinutes: 360,
-    fares: { ac: 1300, non_ac: 680, sleeper: 470 },
+    from: "MMCT",
+    to: "JP",
+    departure: [18, 45],
+    returnDeparture: [20, 0],
+    durationMinutes: 1020,
+    fares: { ac: 2450, non_ac: 1380, sleeper: 820 },
   },
   {
-    name: "Cox's Bazar Express",
-    number: "813",
-    type: "intercity",
-    from: "DAKA",
-    to: "CXB",
-    departure: [22, 30],
-    returnDeparture: [12, 0],
-    durationMinutes: 480,
-    fares: { ac: 1750, non_ac: 950, sleeper: 650 },
+    name: "Gatimaan Express",
+    number: "12049",
+    type: "express",
+    from: "NDLS",
+    to: "JP",
+    departure: [8, 10],
+    returnDeparture: [17, 50],
+    durationMinutes: 260,
+    fares: { ac: 1550, non_ac: 850, sleeper: 600 },
   },
   {
-    name: "Brahmaputra Express",
-    number: "733",
-    type: "intercity",
-    from: "DAKA",
-    to: "MYM",
-    departure: [19, 15],
-    returnDeparture: [6, 30],
-    durationMinutes: 180,
-    fares: { ac: 800, non_ac: 420, sleeper: 300 },
+    name: "Humsafar Express",
+    number: "12670",
+    type: "mail",
+    from: "MAS",
+    to: "HWH",
+    departure: [16, 15],
+    returnDeparture: [19, 5],
+    durationMinutes: 1560,
+    fares: { ac: 2950, non_ac: 1650, sleeper: 920 },
   },
 ]
 
-/** Builds a UTC Date from a Dhaka wall clock time `dayOffset` days from today. */
-function dhakaDate(dayOffset: number, hour: number, minute: number): Date {
-  const dhakaNow = new Date(Date.now() + DHAKA_OFFSET_MS)
+/** Builds a UTC Date from an IST wall clock time `dayOffset` days from today. */
+function istDate(dayOffset: number, hour: number, minute: number): Date {
+  const istNow = new Date(Date.now() + IST_OFFSET_MS)
   return new Date(
     Date.UTC(
-      dhakaNow.getUTCFullYear(),
-      dhakaNow.getUTCMonth(),
-      dhakaNow.getUTCDate() + dayOffset,
+      istNow.getUTCFullYear(),
+      istNow.getUTCMonth(),
+      istNow.getUTCDate() + dayOffset,
       hour,
       minute,
-    ) - DHAKA_OFFSET_MS,
+    ) - IST_OFFSET_MS,
   )
 }
 
@@ -186,11 +186,29 @@ async function seed(): Promise<void> {
       name: "Demo Passenger",
       email: "passenger@railway.test",
       password: "Passenger@123",
-      phone: "01712345678",
+      phone: "9876543210",
       role: "passenger",
       isActive: true,
     })
   }
+
+  const demoOperator = await User.findOne({ email: "operator@railway.test" })
+
+  if (!demoOperator) {
+    await User.create({
+      name: "Demo Operator",
+      email: "operator@railway.test",
+      password: "Operator@123",
+      role: "operator",
+      isActive: true,
+    })
+  }
+
+  // Trains created before ownership existed belong to the seeded admin.
+  await Train.updateMany(
+    { $or: [{ createdBy: { $exists: false } }, { createdBy: null }] },
+    { $set: { createdBy: admin._id } },
+  )
 
   const stations = new Map<string, StationDocument>()
 
@@ -218,9 +236,10 @@ async function seed(): Promise<void> {
           name: seedTrain.name,
           number: seedTrain.number,
           type: seedTrain.type,
-          operator: "Bangladesh Railway",
+          operator: "Indian Railways",
           coaches: coaches(2, 2, 1),
           isActive: true,
+          createdBy: admin._id,
         },
       },
       { upsert: true, new: true, setDefaultsOnInsert: true },
@@ -240,7 +259,7 @@ async function seed(): Promise<void> {
 
     for (let day = 0; day < SEED_DAYS; day += 1) {
       for (const direction of directions) {
-        const departureAt = dhakaDate(day, direction.time[0], direction.time[1])
+        const departureAt = istDate(day, direction.time[0], direction.time[1])
 
         if (departureAt.getTime() <= Date.now()) continue
 
@@ -280,6 +299,8 @@ async function seed(): Promise<void> {
   console.log(`  Admin    : ${admin?.email} / ${env.ADMIN_PASSWORD}`)
   // eslint-disable-next-line no-console
   console.log("  Passenger: passenger@railway.test / Passenger@123")
+  // eslint-disable-next-line no-console
+  console.log("  Operator : operator@railway.test / Operator@123")
   // eslint-disable-next-line no-console
   console.log(`  Better Auth accounts linked: ${linkedAccounts}`)
 

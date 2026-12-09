@@ -48,7 +48,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
       cancelled: statusCount("cancelled"),
       expired: statusCount("expired"),
     },
-    revenue: { total: revenue[0]?.total ?? 0, currency: "BDT" },
+    revenue: { total: revenue[0]?.total ?? 0, currency: "INR" },
     recentBookings,
   }
 }

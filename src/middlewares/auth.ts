@@ -30,6 +30,32 @@ export const authenticate: RequestHandler = asyncHandler(async (req, _res, next)
 })
 
 /**
+ * Best-effort session resolution for public endpoints. Unlike `authenticate`,
+ * a missing or expired session is not an error: the request continues as an
+ * anonymous visitor. When a session is present, `req.user` is populated so
+ * routes can apply per-user rules (e.g. an operator listing only their trains).
+ */
+export const optionalAuthenticate: RequestHandler = asyncHandler(async (req, _res, next) => {
+  try {
+    const session = await auth.api.getSession({
+      headers: fromNodeHeaders(req.headers),
+    })
+
+    if (session) {
+      const user = await User.findById(session.user.id).select("_id email role isActive")
+
+      if (user && user.isActive !== false) {
+        req.user = { id: user.id, email: user.email, role: user.role }
+      }
+    }
+  } catch {
+    // A broken or expired cookie should not block public browsing.
+  }
+
+  next()
+})
+
+/**
  * Restricts a route to the given roles. Must be used after `authenticate`.
  */
 export const authorize = (...roles: Role[]): RequestHandler => {

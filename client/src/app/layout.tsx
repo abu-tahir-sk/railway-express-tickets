@@ -7,7 +7,7 @@ import { SiteHeader } from "@/components/layout/SiteHeader"
 
 export const metadata: Metadata = {
   title: {
-    default: "Railway Express — Train tickets across Bangladesh",
+    default: "Railway Express — Train tickets across India",
     template: "%s · Railway Express",
   },
   description:

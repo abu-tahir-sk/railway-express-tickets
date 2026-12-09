@@ -57,7 +57,16 @@ const navSections: { label: string; items: NavItem[] }[] = [
 
 const allNavItems = navSections.flatMap((section) => section.items)
 
-const CLIENT_URL = process.env.NEXT_PUBLIC_CLIENT_URL ?? "http://localhost:3001"
+const CLIENT_URL = process.env.NEXT_PUBLIC_CLIENT_URL ?? "http://localhost:3000"
+
+const BASE_PATH = "/admin"
+
+/** `usePathname()` may or may not include the admin basePath; align it with nav hrefs. */
+function normalizePathname(pathname: string) {
+  if (pathname === BASE_PATH) return "/"
+  if (pathname.startsWith(`${BASE_PATH}/`)) return pathname.slice(BASE_PATH.length)
+  return pathname
+}
 
 function isActive(pathname: string, href: string, exact?: boolean) {
   if (exact) return pathname === href
@@ -160,7 +169,8 @@ function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate
 }
 
 export function AdminShell({ children }: { children: ReactNode }) {
-  const pathname = usePathname()
+  const rawPathname = usePathname()
+  const pathname = normalizePathname(rawPathname)
   const router = useRouter()
   const { user, ready } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)

@@ -14,12 +14,12 @@ export function AuthAside() {
           </span>
           <div>
             <p className="text-base font-extrabold">Railway Express</p>
-            <p className="text-[11px] uppercase tracking-[0.2em] text-brand-300">Bangladesh Rail</p>
+            <p className="text-[11px] uppercase tracking-[0.2em] text-brand-300">Rail Yatra</p>
           </div>
         </Link>
 
         <h2 className="mt-12 max-w-sm text-3xl font-extrabold leading-tight tracking-tight">
-          One account. Every journey across Bangladesh.
+          One account. Every journey across India.
         </h2>
         <p className="mt-4 max-w-sm text-sm leading-relaxed text-brand-200">
           Keep your bookings, passengers and e-tickets in one place. Seats are locked the moment you book so nothing
