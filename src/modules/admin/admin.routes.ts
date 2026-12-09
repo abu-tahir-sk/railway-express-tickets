@@ -9,13 +9,11 @@ const router = Router()
 
 router.use(authenticate)
 
-// TODO: tighten this to `authorize("admin")` once the per-page permission
-// matrix is implemented. Operators share the console for now so every
-// dashboard page can be built and tested against a single staff entry point.
-router.use(authorize("admin", "operator"))
+// PERM-006: Operators and Admins share the operational dashboard.
+router.get("/stats", authorize("admin", "operator"), adminController.stats)
 
-router.get("/stats", adminController.stats)
-router.get("/users", validate(listUsersSchema, "query"), adminController.users)
-router.patch("/users/:id/role", validate(updateUserRoleSchema), adminController.updateUserRole)
+// PERM-009: managing users and roles is Admin-only.
+router.get("/users", authorize("admin"), validate(listUsersSchema, "query"), adminController.users)
+router.patch("/users/:id/role", authorize("admin"), validate(updateUserRoleSchema), adminController.updateUserRole)
 
 export default router

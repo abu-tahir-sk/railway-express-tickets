@@ -10,8 +10,8 @@ const router = Router()
 router.get("/", validate(listTrainsSchema, "query"), trainController.list)
 router.get("/:id", trainController.getById)
 
-router.post("/", authenticate, authorize("admin"), validate(createTrainSchema), trainController.create)
-router.patch("/:id", authenticate, authorize("admin"), validate(updateTrainSchema), trainController.update)
-router.delete("/:id", authenticate, authorize("admin"), trainController.remove)
+router.post("/", authenticate, authorize("admin", "operator"), validate(createTrainSchema), trainController.create)
+router.patch("/:id", authenticate, authorize("admin", "operator"), validate(updateTrainSchema), trainController.update)
+router.delete("/:id", authenticate, authorize("admin", "operator"), trainController.remove)
 
 export default router
