@@ -5,16 +5,16 @@ Train ticket booking platform for Bangladesh Railway style journeys: an **Expres
 ## Features
 
 - Passenger site: trip search, live seat map, booking, mock payment, PNR lookup, cancellation
-- Admin console: dashboard stats, station/train/trip management, booking oversight, user list
-- Better Auth (email + password) sessions with `admin` and `passenger` roles
-- Station, train and trip management (admin)
+- Admin console: role-aware dashboard, train/trip management, booking oversight, user & role management
+- Better Auth (email + password) sessions with `passenger`, `operator`, and `admin` roles
+- Station, train and trip management (stations: admin; trains/trips: admin + operator)
 - Trip search by route, date and seat class
 - Per-trip seat map with `available` / `locked` / `booked` states
 - Safe booking flow: seats are **atomically locked** for 10 minutes while payment is pending
 - Mock payment endpoint (bKash / Nagad / card / cash / mock) — no real gateway
 - Cancellation with automatic seat release and refund timestamp
 - Background sweeper that releases expired seat locks
-- Dashboard stats for admins
+- Dashboard stats for staff (admin + operator)
 - Zod validation, central error handling, rate limiting, Helmet, CORS, compression
 
 ## Requirements
@@ -83,8 +83,9 @@ The API must allow both origins. The default `CORS_ORIGINS` already includes the
 CORS_ORIGINS=http://localhost:3000,http://localhost:3001,http://localhost:5173
 ```
 
-Sign in with the seeded accounts above. Only `admin@railway.test` can open the admin
-console; the admin app rejects and signs out passenger sessions.
+Sign in with the seeded accounts above. Admin and Operator accounts can open the admin
+console; the admin app rejects and signs out passenger sessions. Operators only see the
+pages their role allows (dashboard, trains, trips, bookings); Users & roles is Admin-only.
 
 Auth is handled by [Better Auth](https://www.better-auth.com), mounted on the API at
 `/api/auth`. The browser receives an `HttpOnly` session cookie, so the web apps never
@@ -156,9 +157,9 @@ hashes are copied into Better Auth credential accounts on server start and durin
 | --- | --- | --- | --- |
 | GET | `/trains?search=&type=&page=&limit=` | Public | List trains |
 | GET | `/trains/:id` | Public | Train details + coach layout |
-| POST | `/trains` | Admin | Create train |
-| PATCH | `/trains/:id` | Admin | Update train |
-| DELETE | `/trains/:id` | Admin | Deactivate train |
+| POST | `/trains` | Admin / Operator | Create train |
+| PATCH | `/trains/:id` | Admin / Operator | Update train |
+| DELETE | `/trains/:id` | Admin / Operator | Deactivate train |
 
 ### Trips
 
@@ -166,9 +167,9 @@ hashes are copied into Better Auth credential accounts on server start and durin
 | --- | --- | --- | --- |
 | GET | `/trips?from=DAKA&to=CTG&date=2026-12-05&class=ac` | Public | Search trips (`from`/`to` accept station id or code) |
 | GET | `/trips/:id` | Public | Trip details with full seat map |
-| POST | `/trips` | Admin | Schedule a trip (seats are generated from the train) |
-| PATCH | `/trips/:id` | Admin | Update times, fares, status |
-| DELETE | `/trips/:id` | Admin | Cancel trip (releases locks, cancels pending bookings) |
+| POST | `/trips` | Admin / Operator | Schedule a trip (seats are generated from the train) |
+| PATCH | `/trips/:id` | Admin / Operator | Update times, fares, status |
+| DELETE | `/trips/:id` | Admin / Operator | Cancel trip (releases locks, cancels pending bookings) |
 
 ### Bookings
 
@@ -180,14 +181,19 @@ hashes are copied into Better Auth credential accounts on server start and durin
 | GET | `/bookings/:id` | Auth | Booking details (owner or admin) |
 | POST | `/bookings/:id/pay` | Auth | Mock payment → confirms booking |
 | POST | `/bookings/:id/cancel` | Auth | Cancel + release seats |
-| GET | `/bookings?status=&pnr=&page=&limit=` | Admin | All bookings |
+| GET | `/bookings?status=&pnr=&page=&limit=` | Admin / Operator | All bookings |
 
 ### Admin
 
 | Method | Endpoint | Access | Description |
 | --- | --- | --- | --- |
-| GET | `/admin/stats` | Admin | Users, catalog, bookings, revenue, recent bookings |
+| GET | `/admin/stats` | Admin / Operator | Users, catalog, bookings, revenue, recent bookings |
 | GET | `/admin/users?role=&page=&limit=` | Admin | List users |
+| PATCH | `/admin/users/:id/role` | Admin | Change a user's role (`passenger`, `operator`, `admin`) |
+
+> Role checks mirror the SRS permission matrix: PERM-006 (view all bookings) and PERM-007
+> (manage trains) are Admin/Operator; PERM-009 (manage users and roles) is Admin-only.
+> Station management stays Admin-only, and the console hides links a role cannot use.
 
 ## Booking flow
 
@@ -266,7 +272,7 @@ src/                     Express API
     trains/              train CRUD
     trips/               trip search, schedule, seat release helpers
     bookings/            booking, payment, cancellation, PNR lookup
-    admin/               dashboard stats, user list
+    admin/               dashboard stats, users & roles
   jobs/                  expired seat-lock sweeper
   utils/                 errors, PNR, dates, seat generation
   seed/                  catalog + demo accounts
