@@ -2,18 +2,18 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { ChevronLeft, ChevronRight, Search, Users } from "lucide-react"
+import { ChevronLeft, ChevronRight, Search, ShieldCheck, Users } from "lucide-react"
 
 import { api, ApiError, buildQuery } from "@/lib/api"
 import { useAuth } from "@/lib/auth-context"
-import { formatDate } from "@/lib/format"
-import type { AdminUser, PaginationMeta, Role } from "@/lib/types"
+import { formatDate, ROLE_LABELS } from "@/lib/format"
+import { isStaffRole, ROLES, type AdminUser, type PaginationMeta, type Role } from "@/lib/types"
 import { Alert, Button, Card, EmptyState, Input, PageHeader, Select, Spinner } from "@/components/ui"
 import { RoleBadge } from "@/components/badges"
 
 export default function UsersPage() {
   const router = useRouter()
-  const { user, logout } = useAuth()
+  const { user, logout, refreshUser } = useAuth()
 
   const [users, setUsers] = useState<AdminUser[]>([])
   const [meta, setMeta] = useState<PaginationMeta | null>(null)
@@ -22,6 +22,14 @@ export default function UsersPage() {
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const [notice, setNotice] = useState("")
+  const [drafts, setDrafts] = useState<Record<string, Role>>({})
+  const [savingId, setSavingId] = useState<string | null>(null)
+
+  const handleAuthError = useCallback(() => {
+    void logout()
+    router.replace("/login")
+  }, [logout, router])
 
   const load = useCallback(
     async (signal?: AbortSignal) => {
@@ -36,11 +44,11 @@ export default function UsersPage() {
         )
         setUsers(response.data)
         setMeta(response.meta ?? null)
+        setDrafts({})
       } catch (err) {
         if (signal?.aborted) return
         if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
-          logout()
-          router.replace("/login")
+          handleAuthError()
           return
         }
         setError(err instanceof ApiError ? err.message : "Could not load users")
@@ -48,7 +56,7 @@ export default function UsersPage() {
         if (!signal?.aborted) setLoading(false)
       }
     },
-    [user, role, page, logout, router],
+    [user, role, page, handleAuthError],
   )
 
   useEffect(() => {
@@ -57,13 +65,51 @@ export default function UsersPage() {
     return () => controller.abort()
   }, [load])
 
+  async function saveRole(target: AdminUser) {
+    const nextRole = drafts[target._id]
+
+    if (!nextRole || nextRole === target.role) return
+
+    setSavingId(target._id)
+    setError("")
+    setNotice("")
+
+    try {
+      const response = await api<AdminUser>(`/admin/users/${target._id}/role`, {
+        method: "PATCH",
+        body: { role: nextRole },
+      })
+
+      setUsers((current) => current.map((item) => (item._id === target._id ? response.data : item)))
+      setDrafts((current) => {
+        const next = { ...current }
+        delete next[target._id]
+        return next
+      })
+      setNotice(`${target.name} is now ${ROLE_LABELS[nextRole]}.`)
+
+      if (target._id === user?.id) {
+        await refreshUser()
+        if (!isStaffRole(nextRole)) router.replace("/login")
+      }
+    } catch (err) {
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+        handleAuthError()
+        return
+      }
+      setError(err instanceof ApiError ? err.message : "Could not update the role")
+    } finally {
+      setSavingId(null)
+    }
+  }
+
   const visibleUsers = search.trim()
-    ? users.filter((user) => {
+    ? users.filter((item) => {
         const term = search.trim().toLowerCase()
         return (
-          user.name.toLowerCase().includes(term) ||
-          user.email.toLowerCase().includes(term) ||
-          (user.phone ?? "").includes(term)
+          item.name.toLowerCase().includes(term) ||
+          item.email.toLowerCase().includes(term) ||
+          (item.phone ?? "").includes(term)
         )
       })
     : users
@@ -71,14 +117,27 @@ export default function UsersPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Audience"
-        title="Users"
-        description="Passengers and administrators registered on the platform."
+        eyebrow="Administration"
+        title="Users & roles"
+        description="Assign Passenger, Operator or Admin access. Changes are saved server-side and apply immediately."
       />
+
+      <div className="mb-4">
+        <Alert tone="info" title="Admin only">
+          Only administrators can create users or change roles (PERM-009). Operators do not see this page or its
+          navigation link.
+        </Alert>
+      </div>
+
+      {notice ? (
+        <div className="mb-4">
+          <Alert tone="success">{notice}</Alert>
+        </div>
+      ) : null}
 
       {error ? (
         <div className="mb-4">
-          <Alert tone="error" title="Could not load users">
+          <Alert tone="error" title="Could not update users">
             {error}
           </Alert>
         </div>
@@ -105,8 +164,11 @@ export default function UsersPage() {
               className="w-full sm:w-44"
             >
               <option value="">All roles</option>
-              <option value="passenger">Passengers</option>
-              <option value="admin">Admins</option>
+              {ROLES.map((item) => (
+                <option key={item} value={item}>
+                  {ROLE_LABELS[item]}s
+                </option>
+              ))}
             </Select>
           </div>
           <p className="text-xs text-slate-500">
@@ -132,31 +194,79 @@ export default function UsersPage() {
               <thead className="table-head">
                 <tr>
                   <th>User</th>
-                  <th>Email</th>
-                  <th>Phone</th>
-                  <th>Role</th>
+                  <th>Contact</th>
+                  <th>Current role</th>
+                  <th>Assign role</th>
                   <th>Joined</th>
                 </tr>
               </thead>
               <tbody>
-                {visibleUsers.map((user) => (
-                  <tr key={user._id} className="table-row">
-                    <td>
-                      <div className="flex items-center gap-2.5">
-                        <span className="grid size-8 place-items-center rounded-full bg-brand-100 text-xs font-bold text-brand-800">
-                          {user.name.slice(0, 1).toUpperCase()}
-                        </span>
-                        <span className="font-semibold text-slate-900">{user.name}</span>
-                      </div>
-                    </td>
-                    <td className="text-slate-600">{user.email}</td>
-                    <td className="text-slate-600">{user.phone || "—"}</td>
-                    <td>
-                      <RoleBadge role={user.role} />
-                    </td>
-                    <td className="whitespace-nowrap text-xs text-slate-500">{formatDate(user.createdAt)}</td>
-                  </tr>
-                ))}
+                {visibleUsers.map((item) => {
+                  const draft = drafts[item._id] ?? item.role
+                  const dirty = draft !== item.role
+                  const isSelf = item._id === user?.id
+
+                  return (
+                    <tr key={item._id} className="table-row align-middle">
+                      <td>
+                        <div className="flex items-center gap-2.5">
+                          <span className="grid size-8 place-items-center rounded-full bg-brand-100 text-xs font-bold text-brand-800">
+                            {item.name.slice(0, 1).toUpperCase()}
+                          </span>
+                          <div>
+                            <p className="font-semibold text-slate-900">
+                              {item.name}
+                              {isSelf ? (
+                                <span className="ml-1.5 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">
+                                  You
+                                </span>
+                              ) : null}
+                            </p>
+                            <p className="text-xs text-slate-500">{item.email}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="text-slate-600">{item.phone || "—"}</td>
+                      <td>
+                        <RoleBadge role={item.role} />
+                      </td>
+                      <td>
+                        <div className="flex items-center gap-2">
+                          <Select
+                            value={draft}
+                            aria-label={`Role for ${item.name}`}
+                            disabled={savingId === item._id}
+                            onChange={(event) =>
+                              setDrafts((current) => ({ ...current, [item._id]: event.target.value as Role }))
+                            }
+                            className="h-9 w-36 text-xs"
+                          >
+                            {ROLES.map((option) => (
+                              <option key={option} value={option}>
+                                {ROLE_LABELS[option]}
+                              </option>
+                            ))}
+                          </Select>
+                          <Button
+                            size="sm"
+                            variant={dirty ? "primary" : "outline"}
+                            disabled={!dirty}
+                            loading={savingId === item._id}
+                            onClick={() => void saveRole(item)}
+                          >
+                            Save
+                          </Button>
+                        </div>
+                        {isSelf && draft !== "admin" && draft !== "operator" ? (
+                          <p className="mt-1 text-[11px] font-medium text-amber-600">
+                            Saving this signs you out of the staff console.
+                          </p>
+                        ) : null}
+                      </td>
+                      <td className="whitespace-nowrap text-xs text-slate-500">{formatDate(item.createdAt)}</td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
@@ -183,6 +293,11 @@ export default function UsersPage() {
           </div>
         ) : null}
       </Card>
+
+      <p className="mt-3 flex items-start gap-2 text-xs text-slate-500">
+        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-slate-400" />
+        Role values are validated on the server against the three approved roles; the browser cannot invent new ones.
+      </p>
     </div>
   )
 }

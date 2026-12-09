@@ -32,6 +32,7 @@ import { BookingStatusBadge } from "@/components/badges"
 export default function BookingsPage() {
   const router = useRouter()
   const { user, logout } = useAuth()
+  const isAdmin = user?.role === "admin"
 
   const [bookings, setBookings] = useState<Booking[]>([])
   const [meta, setMeta] = useState<PaginationMeta | null>(null)
@@ -271,7 +272,7 @@ export default function BookingsPage() {
                         >
                           <Eye className="size-4" />
                         </button>
-                        {booking.status === "pending" || booking.status === "confirmed" ? (
+                        {isAdmin && (booking.status === "pending" || booking.status === "confirmed") ? (
                           <button
                             type="button"
                             onClick={() => setCancelling(booking)}
@@ -325,7 +326,7 @@ export default function BookingsPage() {
               <Button variant="outline" onClick={() => setDetail(null)}>
                 Close
               </Button>
-              {detail.status === "pending" || detail.status === "confirmed" ? (
+              {isAdmin && (detail.status === "pending" || detail.status === "confirmed") ? (
                 <Button variant="danger" onClick={() => setCancelling(detail)}>
                   <XCircle className="size-4" /> Cancel booking
                 </Button>

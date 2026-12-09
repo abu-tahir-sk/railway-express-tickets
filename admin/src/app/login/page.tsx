@@ -7,6 +7,7 @@ import { Eye, EyeOff, ShieldCheck, Sparkles, TrainFront } from "lucide-react"
 
 import { ApiError } from "@/lib/api"
 import { useAuth } from "@/lib/auth-context"
+import { isStaffRole } from "@/lib/types"
 import { Alert, Button, Field, Input, Spinner } from "@/components/ui"
 
 export default function AdminLoginPage() {
@@ -20,7 +21,7 @@ export default function AdminLoginPage() {
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
-    if (ready && user?.role === "admin") router.replace("/")
+    if (ready && isStaffRole(user?.role)) router.replace("/")
   }, [ready, user, router])
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -31,9 +32,9 @@ export default function AdminLoginPage() {
     try {
       const signedIn = await login(email.trim(), password)
 
-      if (signedIn.role !== "admin") {
+      if (!isStaffRole(signedIn.role)) {
         await logout()
-        setError("This account does not have administrator access.")
+        setError("This account does not have staff access.")
         setLoading(false)
         return
       }
@@ -59,14 +60,14 @@ export default function AdminLoginPage() {
     )
   }
 
-  if (user?.role === "admin") {
+  if (user && isStaffRole(user.role)) {
     return (
       <div className="grid min-h-dvh place-items-center bg-brand-950 p-4">
         <div className="w-full max-w-md rounded-2xl bg-white p-8 text-center shadow-2xl">
           <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-brand-50 text-brand-700">
             <ShieldCheck className="size-6" />
           </span>
-          <h1 className="mt-4 text-xl font-extrabold text-slate-900">Admin session active</h1>
+          <h1 className="mt-4 text-xl font-extrabold text-slate-900">Staff session active</h1>
           <p className="mt-1.5 text-sm text-slate-500">
             Signed in as {user.name} ({user.email})
           </p>
@@ -103,7 +104,7 @@ export default function AdminLoginPage() {
               </span>
               <div>
                 <p className="text-base font-extrabold">Railway Express</p>
-                <p className="text-[10px] uppercase tracking-[0.22em] text-brand-300">Admin console</p>
+                <p className="text-[10px] uppercase tracking-[0.22em] text-brand-300">Staff console</p>
               </div>
             </div>
 
@@ -140,7 +141,7 @@ export default function AdminLoginPage() {
             Restricted area
           </p>
           <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">Sign in to continue</h2>
-          <p className="mt-1.5 text-sm text-slate-500">Only administrator accounts can access this console.</p>
+          <p className="mt-1.5 text-sm text-slate-500">Only administrator and operator accounts can access this console.</p>
 
           <div className="mt-5 rounded-xl border border-brand-200 bg-brand-50 p-3">
             <div className="flex items-center justify-between gap-3">
@@ -205,7 +206,7 @@ export default function AdminLoginPage() {
           <p className="mt-6 text-center text-xs text-slate-400">
             Passenger app?{" "}
             <Link
-              href={process.env.NEXT_PUBLIC_CLIENT_URL ?? "http://localhost:3000"}
+              href={process.env.NEXT_PUBLIC_CLIENT_URL ?? "http://localhost:3001"}
               className="font-semibold text-brand-700 hover:underline"
             >
               Go to Railway Express

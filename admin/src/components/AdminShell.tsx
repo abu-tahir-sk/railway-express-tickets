@@ -19,7 +19,7 @@ import {
 
 import { cn } from "@/lib/cn"
 import { useAuth } from "@/lib/auth-context"
-import { isStaffRole } from "@/lib/types"
+import { isStaffRole, type Role } from "@/lib/types"
 import { Spinner } from "@/components/ui"
 
 type NavItem = {
@@ -27,35 +27,37 @@ type NavItem = {
   label: string
   icon: typeof LayoutDashboard
   exact?: boolean
+  roles: Role[]
 }
 
-// Every dashboard area gets a link here as its page is implemented.
+// PERM-006 / PERM-007 / PERM-009: staff pages are limited to the roles that
+// the requirements matrix allows.
 const navSections: { label: string; items: NavItem[] }[] = [
   {
     label: "Overview",
-    items: [{ href: "/", label: "Dashboard", icon: LayoutDashboard, exact: true }],
+    items: [{ href: "/", label: "Dashboard", icon: LayoutDashboard, exact: true, roles: ["admin", "operator"] }],
   },
   {
     label: "Catalog",
     items: [
-      { href: "/stations", label: "Stations", icon: MapPin },
-      { href: "/trains", label: "Trains", icon: TrainFront },
-      { href: "/trips", label: "Trips", icon: CalendarDays },
+      { href: "/stations", label: "Stations", icon: MapPin, roles: ["admin"] },
+      { href: "/trains", label: "Trains", icon: TrainFront, roles: ["admin", "operator"] },
+      { href: "/trips", label: "Trips", icon: CalendarDays, roles: ["admin", "operator"] },
     ],
   },
   {
     label: "Operations",
-    items: [{ href: "/bookings", label: "Bookings", icon: Ticket }],
+    items: [{ href: "/bookings", label: "Bookings", icon: Ticket, roles: ["admin", "operator"] }],
   },
   {
     label: "Administration",
-    items: [{ href: "/users", label: "Users & roles", icon: Users }],
+    items: [{ href: "/users", label: "Users & roles", icon: Users, roles: ["admin"] }],
   },
 ]
 
 const allNavItems = navSections.flatMap((section) => section.items)
 
-const CLIENT_URL = process.env.NEXT_PUBLIC_CLIENT_URL ?? "http://localhost:3000"
+const CLIENT_URL = process.env.NEXT_PUBLIC_CLIENT_URL ?? "http://localhost:3001"
 
 function isActive(pathname: string, href: string, exact?: boolean) {
   if (exact) return pathname === href
@@ -65,6 +67,14 @@ function isActive(pathname: string, href: string, exact?: boolean) {
 function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
   const { user, logout } = useAuth()
   const router = useRouter()
+
+  // Only links the signed-in role is allowed to open are rendered.
+  const visibleSections = navSections
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => user && item.roles.includes(user.role)),
+    }))
+    .filter((section) => section.items.length > 0)
 
   return (
     <div className="flex h-full flex-col bg-brand-950 text-brand-100">
@@ -79,7 +89,7 @@ function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate
       </div>
 
       <nav className="flex-1 space-y-4 overflow-y-auto p-3">
-        {navSections.map((section) => (
+        {visibleSections.map((section) => (
           <div key={section.label} className="space-y-1">
             <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-400">
               {section.label}
@@ -156,28 +166,34 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false)
 
   const allowed = isStaffRole(user?.role)
+  const currentItem = allNavItems.find((item) => isActive(pathname, item.href, item.exact))
+  const canViewRoute = !currentItem || (user ? currentItem.roles.includes(user.role) : false)
 
   useEffect(() => {
-    if (ready && !allowed) router.replace("/login")
-  }, [ready, allowed, router])
+    if (!ready) return
+    if (!allowed) {
+      router.replace("/login")
+      return
+    }
+    if (!canViewRoute) router.replace("/")
+  }, [ready, allowed, canViewRoute, router])
 
   useEffect(() => {
     setMobileOpen(false)
   }, [pathname])
 
-  if (!ready || !user || !allowed) {
+  if (!ready || !user || !allowed || !canViewRoute) {
     return (
       <div className="grid min-h-dvh place-items-center bg-slate-100">
         <div className="flex flex-col items-center gap-3 text-slate-500">
           <Spinner />
-          <p className="text-sm">Checking staff session…</p>
+          <p className="text-sm">{allowed ? "Checking page access…" : "Checking staff session…"}</p>
         </div>
       </div>
     )
   }
 
-  const activeItem = allNavItems.find((item) => isActive(pathname, item.href, item.exact))
-  const title = activeItem?.label ?? "Console"
+  const title = currentItem?.label ?? "Console"
 
   return (
     <div className="min-h-dvh bg-slate-100">

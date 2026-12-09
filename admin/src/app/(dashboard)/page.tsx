@@ -30,6 +30,7 @@ const statusRows = [
 
 export default function DashboardPage() {
   const { user, logout } = useAuth()
+  const isAdmin = user?.role === "admin"
   const [stats, setStats] = useState<DashboardStats | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
@@ -113,8 +114,8 @@ export default function DashboardPage() {
               icon={<Users className="size-4.5" />}
               label="Registered users"
               value={String(stats.users.total)}
-              sub={`${stats.users.passengers} passengers · ${stats.users.admins} admins`}
-              href="/users"
+              sub={`${stats.users.passengers} passengers · ${stats.users.operators} operators · ${stats.users.admins} admins`}
+              href={isAdmin ? "/users" : undefined}
             />
             <StatCard
               icon={<CalendarDays className="size-4.5" />}
@@ -240,7 +241,9 @@ export default function DashboardPage() {
                 <div className="mt-5 border-t border-dashed border-slate-200 pt-4">
                   <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Quick actions</p>
                   <div className="mt-2 grid gap-2">
-                    <QuickLink href="/stations" icon={<MapPin className="size-4" />} label="Add a station" />
+                    {isAdmin ? (
+                      <QuickLink href="/stations" icon={<MapPin className="size-4" />} label="Add a station" />
+                    ) : null}
                     <QuickLink href="/trains" icon={<TrainFront className="size-4" />} label="Manage trains" />
                     <QuickLink href="/trips" icon={<CalendarDays className="size-4" />} label="Schedule a trip" />
                   </div>
@@ -265,13 +268,10 @@ function StatCard({
   label: string
   value: string
   sub: string
-  href: string
+  href?: string
 }) {
-  return (
-    <Link
-      href={href}
-      className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-card transition hover:-translate-y-0.5 hover:border-brand-300"
-    >
+  const body = (
+    <>
       <div className="flex items-center justify-between">
         <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{label}</p>
         <span className="grid size-9 place-items-center rounded-xl bg-brand-50 text-brand-700">{icon}</span>
@@ -279,8 +279,23 @@ function StatCard({
       <p className="mt-4 text-3xl font-extrabold tracking-tight text-slate-900">{value}</p>
       <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
         {sub}
-        <ArrowUpRight className="size-3 opacity-0 transition group-hover:opacity-100" />
+        {href ? <ArrowUpRight className="size-3 opacity-0 transition group-hover:opacity-100" /> : null}
       </p>
+    </>
+  )
+
+  const className = "rounded-2xl border border-slate-200 bg-white p-5 shadow-card"
+
+  if (!href) {
+    return <div className={className}>{body}</div>
+  }
+
+  return (
+    <Link
+      href={href}
+      className={`${className} group transition hover:-translate-y-0.5 hover:border-brand-300`}
+    >
+      {body}
     </Link>
   )
 }
