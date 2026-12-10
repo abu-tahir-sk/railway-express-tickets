@@ -1,11 +1,14 @@
 "use client"
 
 import Link from "next/link"
-import { ArrowLeft, CalendarDays, MapPin, Route, Users } from "lucide-react"
-import { useSearchParams } from "next/navigation"
+import { useEffect, useState } from "react"
+import { ArrowLeft, CalendarDays, MapPin, Route, TrainFront, Users } from "lucide-react"
+import { useRouter, useSearchParams } from "next/navigation"
 
 import { SearchForm } from "@/components/SearchForm"
+import { api } from "@/lib/api"
 import { formatDate } from "@/lib/format"
+import type { Train } from "@/lib/types"
 
 const STATION_NAMES: Record<string, string> = {
   NDLS: "New Delhi",
@@ -25,6 +28,7 @@ function stationLabel(code: string): string {
 }
 
 export function SearchView() {
+  const router = useRouter()
   const params = useSearchParams()
   const from = (params.get("from") ?? "").toUpperCase()
   const to = (params.get("to") ?? "").toUpperCase()
@@ -33,6 +37,60 @@ export function SearchView() {
   const travelClass = params.get("class") ?? "any"
 
   const hasRoute = Boolean(from && to && date)
+  const searchKey = `${from}|${to}|${date}`
+
+  const [trains, setTrains] = useState<Train[]>([])
+  const [total, setTotal] = useState<number | null>(null)
+  const [loadingTrains, setLoadingTrains] = useState(true)
+  const [selectedTrainId, setSelectedTrainId] = useState<string>("")
+
+  const selectedTrain = trains.find((train) => train._id === selectedTrainId) ?? null
+
+  // Restore the previously selected train when the user comes back to this search.
+  useEffect(() => {
+    const saved = window.sessionStorage.getItem(`search:selectedTrain:${searchKey}`)
+    setSelectedTrainId(saved ?? "")
+  }, [searchKey])
+
+  function selectTrain(trainId: string) {
+    setSelectedTrainId(trainId)
+    window.sessionStorage.setItem(`search:selectedTrain:${searchKey}`, trainId)
+  }
+
+  function continueToBooking() {
+    if (!selectedTrain) return
+
+    const query = new URLSearchParams()
+    if (from) query.set("from", from)
+    if (to) query.set("to", to)
+    if (date) query.set("date", date)
+    query.set("train", selectedTrain.number)
+    router.push(`/trips?${query.toString()}`)
+  }
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    async function loadTrains() {
+      setLoadingTrains(true)
+      try {
+        // Load all trains for a quick total/count view (no route/date filter).
+        const res = await api<Train[]>("/trains?limit=100", { signal: controller.signal })
+        setTrains(res.data)
+        setTotal(res.meta?.total ?? res.data.length)
+      } catch {
+        if (!controller.signal.aborted) {
+          setTrains([])
+          setTotal(0)
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoadingTrains(false)
+      }
+    }
+
+    void loadTrains()
+    return () => controller.abort()
+  }, [])
 
   return (
     <main className="min-h-[70vh] bg-slate-50">
@@ -136,14 +194,107 @@ export function SearchView() {
             </div>
           </dl>
 
-          <div className="mt-6 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-5">
-            <p className="text-sm font-medium text-slate-800">
-              {hasRoute ? "Route ready for detailed search." : "Select a route to see the plan here."}
+          <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 px-4 py-5">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">Available trains</p>
+            <p className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">
+              {loadingTrains ? "—" : (total ?? 0)}
             </p>
-            <p className="mt-1 text-sm leading-6 text-slate-500">
-              Train results, fares, and seat availability will show in this area once this page is connected.
+            <p className="mt-1 text-sm text-slate-500">
+              {loadingTrains ? "Loading trains..." : `Total trains in the system${hasRoute ? " (not filtered by route yet)" : ""}.`}
             </p>
+
+            <div className="mt-4 border-t border-slate-200 pt-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">Selected train</p>
+              {selectedTrain ? (
+                <div className="mt-2">
+                  <p className="text-sm font-semibold text-slate-900">{selectedTrain.name}</p>
+                  <p className="text-xs text-slate-500">#{selectedTrain.number} · {selectedTrain.type}</p>
+                </div>
+              ) : (
+                <p className="mt-2 text-sm text-slate-500">No train selected yet.</p>
+              )}
+
+              <button
+                type="button"
+                disabled={!selectedTrain}
+                onClick={continueToBooking}
+                className="btn-primary mt-4 h-9 w-full disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Continue to booking
+              </button>
+              <p className="mt-2 text-xs text-slate-400">
+                Opens departures for this train. Use your browser back button to return to this search.
+              </p>
+            </div>
           </div>
+        </section>
+      </div>
+
+      <div className="container-page pb-10">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">Choose a train</h2>
+              <p className="mt-1 text-sm text-slate-500">Select a train from the list. Details are shown for the selected one.</p>
+            </div>
+            <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-800">
+              <TrainFront className="size-3.5" />
+              {loadingTrains ? "Loading" : `${total ?? trains.length} total`}
+            </span>
+          </div>
+
+          <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {loadingTrains ? (
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">Loading train data...</div>
+            ) : trains.length === 0 ? (
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">No trains found.</div>
+            ) : (
+              trains.map((train) => {
+                const selected = train._id === selectedTrainId
+                const seats = train.coaches.reduce((sum, coach) => sum + coach.seats, 0)
+                return (
+                  <button
+                    key={train._id}
+                    type="button"
+                    onClick={() => selectTrain(train._id)}
+                    className={`rounded-xl border p-4 text-left transition ${
+                      selected
+                        ? "border-brand-700 bg-brand-50 ring-1 ring-brand-700"
+                        : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-semibold text-slate-900">{train.name}</p>
+                        <p className="mt-0.5 font-mono text-xs text-slate-500">#{train.number}</p>
+                      </div>
+                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${selected ? "bg-brand-700 text-white" : "bg-slate-100 text-slate-600"}`}>
+                        {selected ? "Selected" : "Select"}
+                      </span>
+                    </div>
+                    <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+                      <span className="capitalize">{train.type}</span>
+                      <span>{train.coaches.length} coaches</span>
+                      <span>{seats} seats</span>
+                    </div>
+                    <p className="mt-2 text-xs text-slate-500">Operator: {train.operator || "Indian Railways"}</p>
+                  </button>
+                )
+              })
+            )}
+          </div>
+
+          {selectedTrain ? (
+            <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">Train details</p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div><p className="text-xs text-slate-500">Name</p><p className="text-sm font-medium text-slate-900">{selectedTrain.name}</p></div>
+                <div><p className="text-xs text-slate-500">Number</p><p className="text-sm font-medium text-slate-900">#{selectedTrain.number}</p></div>
+                <div><p className="text-xs text-slate-500">Type</p><p className="text-sm font-medium capitalize text-slate-900">{selectedTrain.type}</p></div>
+                <div><p className="text-xs text-slate-500">Total seats</p><p className="text-sm font-medium text-slate-900">{selectedTrain.coaches.reduce((s, c) => s + c.seats, 0)}</p></div>
+              </div>
+            </div>
+          ) : null}
         </section>
       </div>
     </main>

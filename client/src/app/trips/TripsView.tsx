@@ -19,6 +19,7 @@ export function TripsView() {
   const to = searchParams.get("to") ?? ""
   const date = searchParams.get("date") ?? ""
   const seatClass = (searchParams.get("class") ?? "") as SeatClass | ""
+  const trainFilter = searchParams.get("train") ?? ""
   const page = Math.max(1, Number(searchParams.get("page")) || 1)
 
   const [trips, setTrips] = useState<Trip[]>([])
@@ -63,6 +64,26 @@ export function TripsView() {
     router.push(`/trips?${params.toString()}`)
   }
 
+  function backToSearch() {
+    const params = new URLSearchParams()
+    if (from) params.set("from", from)
+    if (to) params.set("to", to)
+    if (date) params.set("date", date)
+    router.push(`/search${params.size ? `?${params.toString()}` : ""}`)
+  }
+
+  function clearTrainFilter() {
+    const params = new URLSearchParams(searchParams.toString())
+    params.delete("train")
+    params.delete("page")
+    router.push(`/trips${params.size ? `?${params.toString()}` : ""}`)
+  }
+
+  // The API lists trips by route/date; the train choice from /search is applied here.
+  const visibleTrips = trainFilter
+    ? trips.filter((trip) => String(trip.train.number) === trainFilter)
+    : trips
+
   const routeTitle =
     trips.length > 0
       ? `${trips[0].from.city} → ${trips[0].to.city}`
@@ -73,12 +94,28 @@ export function TripsView() {
   return (
     <div className="container-page py-8">
       <div className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-700">Search trains</p>
+        <button
+          type="button"
+          onClick={backToSearch}
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-900"
+        >
+          <ChevronLeft className="size-4" />
+          Back to search
+        </button>
+        <p className="mt-3 text-xs font-semibold uppercase tracking-[0.16em] text-brand-700">Search trains</p>
         <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{routeTitle}</h1>
         <p className="mt-1 text-sm text-slate-500">
-          {date ? `Departing ${formatDate(`${date}T00:00:00+06:00`)}` : "Showing upcoming departures"}
+          {date ? `Departing ${formatDate(`${date}T00:00:00+05:30`)}` : "Showing upcoming departures"}
           {seatClass ? ` · ${seatClass === "non_ac" ? "Non-AC" : seatClass === "ac" ? "AC" : "Sleeper"} only` : ""}
         </p>
+        {trainFilter ? (
+          <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-800">
+            Train #{trainFilter}
+            <button type="button" onClick={clearTrainFilter} className="underline hover:text-brand-900">
+              Clear
+            </button>
+          </div>
+        ) : null}
       </div>
 
       <SearchForm
@@ -89,7 +126,7 @@ export function TripsView() {
       <div className="mt-6 flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-700">
           <SlidersHorizontal className="size-4 text-slate-400" />
-          {loading ? "Searching…" : `${meta?.total ?? trips.length} trip${(meta?.total ?? trips.length) === 1 ? "" : "s"} found`}
+          {loading ? "Searching…" : `${trainFilter ? visibleTrips.length : (meta?.total ?? trips.length)} trip${(trainFilter ? visibleTrips.length : (meta?.total ?? trips.length)) === 1 ? "" : "s"} found`}
         </h2>
         {meta && meta.totalPages > 1 ? (
           <p className="text-xs text-slate-500">
@@ -124,8 +161,19 @@ export function TripsView() {
               </Button>
             }
           />
+        ) : visibleTrips.length === 0 ? (
+          <EmptyState
+            icon={<SearchX className="size-6" />}
+            title={`No departures for train #${trainFilter}`}
+            description="This train has no scheduled trips for the chosen route and date. Clear the train filter to see every departure."
+            action={
+              <Button variant="outline" onClick={clearTrainFilter}>
+                Clear train filter
+              </Button>
+            }
+          />
         ) : (
-          trips.map((trip) => <TripCard key={trip._id} trip={trip} highlightClass={seatClass} />)
+          visibleTrips.map((trip) => <TripCard key={trip._id} trip={trip} highlightClass={seatClass} />)
         )}
       </div>
 
