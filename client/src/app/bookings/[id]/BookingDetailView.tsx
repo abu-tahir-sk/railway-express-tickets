@@ -45,7 +45,7 @@ export function BookingDetailView({ bookingId, isNew }: { bookingId: string; isN
   const [actionError, setActionError] = useState("")
   const [actionSuccess, setActionSuccess] = useState("")
 
-  const [method, setMethod] = useState<PaymentMethod>("bkash")
+  const [method, setMethod] = useState<PaymentMethod>("upi")
   const [paying, setPaying] = useState(false)
   const [showCancel, setShowCancel] = useState(false)
   const [cancelReason, setCancelReason] = useState("")
@@ -407,7 +407,7 @@ export function BookingDetailView({ bookingId, isNew }: { bookingId: string; isN
                 <CreditCard className="size-4" /> Pay {formatMoney(booking.totalFare)}
               </Button>
 
-              <p className="mt-2 text-center text-[11px] text-slate-400">Mock gateway · no real money is charged</p>
+              <p className="mt-2 text-center text-[11px] text-slate-400">Demo gateway · no real money is charged</p>
 
               {showCancel ? (
                 <div className="mt-4 rounded-xl border border-slate-200 bg-white p-3">

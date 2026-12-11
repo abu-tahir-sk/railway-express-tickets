@@ -1,10 +1,10 @@
-# Railway Express Tickets — API & Web Apps
+﻿# Railway Express Tickets â€” API & Web Apps
 
 Train ticket booking platform for Indian Railways style journeys: an **Express + MongoDB** REST API with a **passenger site** and an **admin console** built with Next.js.
 
 ## Features
 
-- Passenger site: trip search, live seat map, booking, mock payment, PNR lookup, cancellation
+- Passenger site: trip search, live seat map, booking, demo payment, PNR lookup, cancellation
 - Admin console: role-aware dashboard, train/trip management, booking oversight, user & role management
 - Better Auth (email + password) sessions with `passenger`, `operator`, and `admin` roles
 - Station, train and trip management (stations: admin; trains/trips: admin + operator)
@@ -12,7 +12,7 @@ Train ticket booking platform for Indian Railways style journeys: an **Express +
 - Trip search by route, date and seat class
 - Per-trip seat map with `available` / `locked` / `booked` states
 - Safe booking flow: seats are **atomically locked** for 10 minutes while payment is pending
-- Mock payment endpoint (bKash / Nagad / card / cash / mock) — no real gateway
+- Demo payment endpoint (UPI / card / net banking / wallet / pay at station) â€” no real gateway
 - Cancellation with automatic seat release and refund timestamp
 - Background sweeper that releases expired seat locks
 - Dashboard stats for staff (admin + operator)
@@ -23,7 +23,7 @@ Train ticket booking platform for Indian Railways style journeys: an **Express +
 - Node.js 20+
 - MongoDB 6+ running locally, or a MongoDB Atlas connection string
 
-No MongoDB installed? Run `npm run db` — it starts a persistent local MongoDB on
+No MongoDB installed? Run `npm run db` â€” it starts a persistent local MongoDB on
 port 27017 (data in `.mongo-data/`) using `mongodb-memory-server`, no admin rights
 or service installation needed. Keep that terminal open.
 
@@ -52,7 +52,7 @@ The repository also ships two Next.js 16 (App Router) front-ends that talk to th
 
 | App | Folder | Port | Description |
 | --- | --- | --- | --- |
-| Passenger site | `client/` | 3000 | Search trips, pick seats, book, pay (mock), manage bookings |
+| Passenger site | `client/` | 3000 | Search trips, pick seats, book, pay (demo), manage bookings |
 | Admin console | `admin/` | 3001 | Served at http://localhost:3000/admin through the client app's rewrite proxy |
 
 Both are TypeScript + Tailwind CSS 4 and share the Better Auth session cookie issued by the API.
@@ -193,7 +193,7 @@ Each train stores `createdBy` (the staff user who saved it). Conventions:
 | GET | `/bookings/my?status=&page=&limit=` | Auth | My bookings |
 | GET | `/bookings/pnr/:pnr` | Auth | Look up a booking by PNR |
 | GET | `/bookings/:id` | Auth | Booking details (owner or admin) |
-| POST | `/bookings/:id/pay` | Auth | Mock payment → confirms booking |
+| POST | `/bookings/:id/pay` | Auth | Demo payment â†’ confirms booking |
 | POST | `/bookings/:id/cancel` | Auth | Cancel + release seats |
 | GET | `/bookings?status=&pnr=&page=&limit=` | Admin / Operator | All bookings |
 
@@ -212,11 +212,11 @@ Each train stores `createdBy` (the staff user who saved it). Conventions:
 
 ## Booking flow
 
-1. `GET /trips?from=NDLS&to=MMCT&date=YYYY-MM-DD` → pick a trip.
-2. `GET /trips/:id` → pick seat numbers, e.g. `A1-01`, `B2-14`.
-3. `POST /bookings` with seats + passengers → seats become `locked` for `SEAT_LOCK_MINUTES` (default 10) and a PNR is issued.
-4. `POST /bookings/:id/pay` → seats become `booked`, booking becomes `confirmed`.
-5. Optional: `POST /bookings/:id/cancel` → seats return to `available`, refund timestamp is stored.
+1. `GET /trips?from=NDLS&to=MMCT&date=YYYY-MM-DD` â†’ pick a trip.
+2. `GET /trips/:id` â†’ pick seat numbers, e.g. `A1-01`, `B2-14`.
+3. `POST /bookings` with seats + passengers â†’ seats become `locked` for `SEAT_LOCK_MINUTES` (default 10) and a PNR is issued.
+4. `POST /bookings/:id/pay` â†’ seats become `booked`, booking becomes `confirmed`.
+5. Optional: `POST /bookings/:id/cancel` â†’ seats return to `available`, refund timestamp is stored.
 
 If payment never arrives, the sweeper releases the seats and marks the booking `expired`.
 
@@ -229,7 +229,7 @@ curl -c cookies.txt -X POST http://localhost:5000/api/auth/sign-in/email \
   -H "Origin: http://localhost:3000" \
   -d '{"email":"passenger@railway.test","password":"Passenger@123"}'
 
-# Search trips (New Delhi → Mumbai tomorrow)
+# Search trips (New Delhi â†’ Mumbai tomorrow)
 curl "http://localhost:5000/api/v1/trips?from=NDLS&to=MMCT&date=2026-12-05"
 
 # Create a booking (send the session cookie)
@@ -245,10 +245,10 @@ curl -b cookies.txt -X POST http://localhost:5000/api/v1/bookings \
     "contactPhone": "9876543210"
   }'
 
-# Pay (mock)
+# Pay (demo)
 curl -b cookies.txt -X POST http://localhost:5000/api/v1/bookings/<bookingId>/pay \
   -H "Content-Type: application/json" \
-  -d '{"method":"bkash"}'
+  -d '{"method":"upi"}'
 ```
 
 ## Response format
@@ -295,7 +295,8 @@ src/                     Express API
 
 ## Notes
 
-- Payments are **mocked**; no gateway integration. Swap `payBooking` for a real provider when needed.
+- Payments are **simulated**; no gateway integration. Swap `payBooking` for a real provider when needed.
 - Seat locking uses atomic `findOneAndUpdate`-style array filters, so two passengers cannot grab the same seat.
 - Fares are stored per trip and copied onto each seat, so changing trip fares also updates unsold seats.
 - Trips are stored in UTC; the `date` filter is interpreted as an India (UTC+5:30 / IST) calendar day.
+

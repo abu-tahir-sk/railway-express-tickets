@@ -29,11 +29,11 @@ export const TRAIN_TYPE_LABELS: Record<TrainType, string> = {
 }
 
 export const PAYMENT_METHODS = [
-  { value: "bkash", label: "bKash" },
-  { value: "nagad", label: "Nagad" },
+  { value: "upi", label: "UPI" },
   { value: "card", label: "Card" },
-  { value: "cash", label: "Cash" },
-  { value: "mock", label: "Mock pay" },
+  { value: "netbanking", label: "Net banking" },
+  { value: "wallet", label: "Wallet" },
+  { value: "cash", label: "Pay at station" },
 ] as const
 
 export function classLabel(value: SeatClass): string {

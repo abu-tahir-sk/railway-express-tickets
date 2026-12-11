@@ -4,7 +4,7 @@ export type TripStatus = "scheduled" | "departed" | "completed" | "cancelled"
 export type SeatStatus = "available" | "locked" | "booked"
 export type BookingStatus = "pending" | "confirmed" | "cancelled" | "expired"
 export type Gender = "male" | "female" | "other"
-export type PaymentMethod = "bkash" | "nagad" | "card" | "cash" | "mock"
+export type PaymentMethod = "upi" | "card" | "netbanking" | "wallet" | "cash"
 export type Role = "passenger" | "operator" | "admin"
 
 export const ROLES: Role[] = ["passenger", "operator", "admin"]

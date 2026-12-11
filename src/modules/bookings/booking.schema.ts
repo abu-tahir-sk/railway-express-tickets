@@ -17,7 +17,7 @@ export const createBookingSchema = z
       )
       .min(1)
       .max(6),
-    contactPhone: z.string().trim().regex(/^01[3-9]\d{8}$/, "Enter a valid BD phone number").optional(),
+    contactPhone: z.string().trim().regex(/^[6-9]\d{9}$/, "Enter a valid Indian mobile number").optional(),
   })
   .refine((data) => data.seatNumbers.length === data.passengers.length, {
     message: "Provide exactly one passenger per selected seat",
@@ -29,7 +29,7 @@ export const createBookingSchema = z
   })
 
 export const payBookingSchema = z.object({
-  method: z.enum(PAYMENT_METHODS).default("mock"),
+  method: z.enum(PAYMENT_METHODS).default("upi"),
   transactionId: z.string().trim().max(60).optional(),
 })
 

@@ -22,6 +22,8 @@ async function main(): Promise<void> {
       dbName: "railway_express",
       dbPath,
       storageEngine: "wiredTiger",
+      // Windows can take a while to start mongod against existing data.
+      launchTimeout: 60_000,
     },
   })
 

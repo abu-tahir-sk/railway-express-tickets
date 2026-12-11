@@ -60,12 +60,12 @@ const features = [
   {
     icon: Ticket,
     title: "Instant e-ticket",
-    text: "A PNR is issued the moment you book. Complete the mock payment and your ticket is confirmed immediately.",
+    text: "A PNR is issued the moment you book. Complete the demo payment and your ticket is confirmed immediately.",
   },
   {
     icon: Wallet,
     title: "Pay your way",
-    text: "bKash, Nagad, card, cash or a mock payment — the demo gateway supports every option without real charges.",
+    text: "UPI, cards, net banking, wallets or pay at the station — the demo gateway supports every option without real charges.",
   },
 ]
 
@@ -80,7 +80,7 @@ const steps = [
   },
   {
     title: "Pay & travel",
-    text: "Complete a mock payment to confirm the booking. Your seats turn from held to booked instantly.",
+    text: "Complete a demo payment to confirm the booking. Your seats turn from held to booked instantly.",
   },
 ]
 

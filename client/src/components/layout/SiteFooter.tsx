@@ -17,7 +17,7 @@ export function SiteFooter() {
           </div>
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-brand-200">
             Search intercity trains, pick your seat on a live seat map and get an instant e-ticket. Built as a demo
-            booking platform with a mocked payment gateway.
+            booking platform with a demo payment gateway.
           </p>
         </div>
 

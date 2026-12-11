@@ -199,9 +199,16 @@ export async function payBooking(
   }
 
   booking.status = "confirmed"
+  const methodPrefixes: Record<string, string> = {
+    upi: "UPI",
+    card: "CARD",
+    netbanking: "NETBANK",
+    wallet: "WALLET",
+    cash: "CASH",
+  }
   booking.payment = {
     method: input.method,
-    transactionId: input.transactionId ?? `MOCK-${booking.pnr}`,
+    transactionId: input.transactionId ?? `${methodPrefixes[input.method] ?? "PAY"}-${booking.pnr}`,
     amount: booking.totalFare,
     paidAt: new Date(),
   }

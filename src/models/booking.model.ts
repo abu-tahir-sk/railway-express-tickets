@@ -8,7 +8,7 @@ export type BookingStatus = (typeof BOOKING_STATUSES)[number]
 export const GENDERS = ["male", "female", "other"] as const
 export type Gender = (typeof GENDERS)[number]
 
-export const PAYMENT_METHODS = ["bkash", "nagad", "card", "cash", "mock"] as const
+export const PAYMENT_METHODS = ["upi", "card", "netbanking", "wallet", "cash"] as const
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
 
 export interface IPassenger {
