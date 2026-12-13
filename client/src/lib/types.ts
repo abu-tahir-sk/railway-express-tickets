@@ -92,7 +92,15 @@ export interface Passenger {
 
 export interface Payment {
   method?: PaymentMethod
+  provider?: "sslcommerz" | "demo"
+  status?: "initiated" | "paid" | "failed" | "cancelled"
   transactionId?: string
+  tranId?: string
+  sessionKey?: string
+  valId?: string
+  gatewayPageUrl?: string
+  gatewayTransactionId?: string
+  gatewayMethod?: string
   amount?: number
   paidAt?: string
   refundedAt?: string

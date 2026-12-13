@@ -12,6 +12,11 @@ const envSchema = z.object({
   BETTER_AUTH_URL: z.string().url().default("http://localhost:5000/api/auth"),
   CORS_ORIGINS: z.string().default("http://localhost:3000,http://localhost:3001,http://localhost:5173"),
   SEAT_LOCK_MINUTES: z.coerce.number().int().positive().default(10),
+  CLIENT_URL: z.string().url().default("http://localhost:3000"),
+  API_PUBLIC_URL: z.string().url().default("http://localhost:5000"),
+  SSLCOMMERZ_STORE_ID: z.string().default("testbox"),
+  SSLCOMMERZ_STORE_PASSWORD: z.string().default("qwerty"),
+  SSLCOMMERZ_SANDBOX: z.enum(["true", "false"]).default("true"),
   ADMIN_NAME: z.string().default("System Admin"),
   ADMIN_EMAIL: z.string().email().default("admin@railway.test"),
   ADMIN_PASSWORD: z.string().min(8).default("Admin@12345"),
@@ -32,6 +37,7 @@ export const env = {
   ...raw,
   isProd: raw.NODE_ENV === "production",
   isTest: raw.NODE_ENV === "test",
+  sslcommerzSandbox: raw.SSLCOMMERZ_SANDBOX === "true",
   corsOrigins: raw.CORS_ORIGINS.split(",")
     .map((origin) => origin.trim())
     .filter(Boolean),

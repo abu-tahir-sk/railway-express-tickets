@@ -12,7 +12,8 @@ Train ticket booking platform for Indian Railways style journeys: an **Express +
 - Trip search by route, date and seat class
 - Per-trip seat map with `available` / `locked` / `booked` states
 - Safe booking flow: seats are **atomically locked** for 10 minutes while payment is pending
-- Demo payment endpoint (UPI / card / net banking / wallet / pay at station) â€” no real gateway
+- **SSLCommerz hosted checkout** (cards, mobile banking, net banking, wallets) with server-side validation and IPN handling
+- Demo payment endpoint (UPI / card / net banking / wallet / pay at station) for offline testing â€” no real gateway
 - Cancellation with automatic seat release and refund timestamp
 - Background sweeper that releases expired seat locks
 - Dashboard stats for staff (admin + operator)
@@ -197,6 +198,32 @@ Each train stores `createdBy` (the staff user who saved it). Conventions:
 | POST | `/bookings/:id/cancel` | Auth | Cancel + release seats |
 | GET | `/bookings?status=&pnr=&page=&limit=` | Admin / Operator | All bookings |
 
+### Payments (SSLCommerz)
+
+| Method | Endpoint | Access | Description |
+| --- | --- | --- | --- |
+| POST | `/payments/sslcommerz/init` | Auth | Create a hosted checkout session; returns `gatewayPageUrl` |
+| POST | `/payments/sslcommerz/success` | Gateway | Browser return after a successful payment (verified server-side) |
+| POST | `/payments/sslcommerz/fail` | Gateway | Browser return after a failed payment |
+| POST | `/payments/sslcommerz/cancel` | Gateway | Browser return after a cancelled payment |
+| POST | `/payments/sslcommerz/ipn` | Gateway | Server-to-server Instant Payment Notification |
+
+`init` takes `{ "bookingId": "<id>" }`. Each checkout attempt gets a fresh
+`tran_id` (the PNR plus a timestamp suffix), and every success return or IPN is
+re-validated with SSLCommerz (`val_id`), matching the transaction id, amount and
+currency before seats are confirmed. Failed/cancelled callbacks only update the
+payment record; the seat lock still expires on its own.
+
+Configure the gateway with `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD` and
+`SSLCOMMERZ_SANDBOX` (see `.env.example`). The defaults are the public sandbox test
+store. `API_PUBLIC_URL` must be reachable by SSLCommerz for IPN delivery, so use a
+public tunnel when developing locally; the browser return works with localhost.
+
+If the sandbox host is unreachable from your network (it is geo-restricted in some
+regions), local development automatically falls back to a clearly-labelled local
+checkout simulator so the flow can still be tested end to end. The simulator is
+disabled in production and never runs when the real gateway responds.
+
 ### Admin
 
 | Method | Endpoint | Access | Description |
@@ -215,7 +242,7 @@ Each train stores `createdBy` (the staff user who saved it). Conventions:
 1. `GET /trips?from=NDLS&to=MMCT&date=YYYY-MM-DD` â†’ pick a trip.
 2. `GET /trips/:id` â†’ pick seat numbers, e.g. `A1-01`, `B2-14`.
 3. `POST /bookings` with seats + passengers â†’ seats become `locked` for `SEAT_LOCK_MINUTES` (default 10) and a PNR is issued.
-4. `POST /bookings/:id/pay` â†’ seats become `booked`, booking becomes `confirmed`.
+4. `POST /bookings/:id/pay` (demo) **or** `POST /payments/sslcommerz/init` + hosted checkout â†’ seats become `booked`, booking becomes `confirmed`.
 5. Optional: `POST /bookings/:id/cancel` â†’ seats return to `available`, refund timestamp is stored.
 
 If payment never arrives, the sweeper releases the seats and marks the booking `expired`.
@@ -287,6 +314,7 @@ src/                     Express API
     trains/              train CRUD
     trips/               trip search, schedule, seat release helpers
     bookings/            booking, payment, cancellation, PNR lookup
+    payments/            SSLCommerz checkout init, callbacks, re-validation
     admin/               dashboard stats, users & roles
   jobs/                  expired seat-lock sweeper
   utils/                 errors, PNR, dates, seat generation
@@ -295,7 +323,8 @@ src/                     Express API
 
 ## Notes
 
-- Payments are **simulated**; no gateway integration. Swap `payBooking` for a real provider when needed.
+- Real payments run through **SSLCommerz** hosted checkout; the `/bookings/:id/pay` endpoint stays available as a demo mode for local testing.
+- Seats are only confirmed after SSLCommerz re-validation (transaction id, amount, currency) via both the browser return and the IPN; duplicate callbacks are idempotent.
 - Seat locking uses atomic `findOneAndUpdate`-style array filters, so two passengers cannot grab the same seat.
 - Fares are stored per trip and copied onto each seat, so changing trip fares also updates unsold seats.
 - Trips are stored in UTC; the `date` filter is interpreted as an India (UTC+5:30 / IST) calendar day.

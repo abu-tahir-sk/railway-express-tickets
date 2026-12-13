@@ -419,6 +419,14 @@ export default function BookingsPage() {
                     <dt className="text-slate-500">Method</dt>
                     <dd className="font-semibold text-slate-800">{paymentMethodLabel(detail.payment?.method)}</dd>
                   </div>
+                  {detail.payment?.provider === "sslcommerz" ? (
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-slate-500">Gateway</dt>
+                      <dd className="font-semibold text-slate-800">
+                        SSLCommerz{detail.payment.gatewayMethod ? ` · ${detail.payment.gatewayMethod}` : ""}
+                      </dd>
+                    </div>
+                  ) : null}
                   <div className="flex justify-between gap-3">
                     <dt className="text-slate-500">Transaction</dt>
                     <dd className="max-w-[10rem] truncate font-mono font-semibold text-slate-800">

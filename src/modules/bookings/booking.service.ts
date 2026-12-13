@@ -1,5 +1,5 @@
 import { env } from "../../config/env.js"
-import { Booking, type BookingDocument } from "../../models/booking.model.js"
+import { Booking, type BookingDocument, type IPayment } from "../../models/booking.model.js"
 import { Trip } from "../../models/trip.model.js"
 import { buildPaginationMeta, type PaginationMeta } from "../../utils/apiResponse.js"
 import { AppError } from "../../utils/AppError.js"
@@ -145,6 +145,88 @@ export async function createBooking(userId: string, input: CreateBookingInput): 
   }
 }
 
+async function finalizeBookingPayment(booking: BookingDocument, payment: IPayment): Promise<BookingDocument> {
+  // Move seats from "locked" to "booked" only if all of them are still locked
+  // for this booking (the sweeper may have released them in the meantime).
+  const seatsUpdated = await Trip.updateOne(
+    {
+      _id: booking.trip,
+      seats: {
+        $not: { $elemMatch: { seatNumber: { $in: booking.seatNumbers }, status: { $ne: "locked" } } },
+      },
+    },
+    {
+      $set: {
+        "seats.$[seat].status": "booked",
+        "seats.$[seat].booking": booking._id,
+      },
+      $unset: { "seats.$[seat].lockedUntil": "" },
+    },
+    { arrayFilters: [{ "seat.seatNumber": { $in: booking.seatNumbers } }] },
+  )
+
+  if (seatsUpdated.matchedCount === 0) {
+    // A concurrent gateway callback (the browser return and the IPN usually
+    // arrive within milliseconds of each other) may have already booked these
+    // seats for this very booking. That is success, not an expired lock.
+    const trip = await Trip.findById(booking.trip).select("seats")
+    const seats = trip?.seats.filter((seat) => booking.seatNumbers.includes(seat.seatNumber)) ?? []
+    const alreadyBooked =
+      seats.length === booking.seatNumbers.length &&
+      seats.every(
+        (seat) => seat.status === "booked" && seat.booking?.toString() === booking._id.toString(),
+      )
+
+    if (!alreadyBooked) {
+      await expireBooking(booking)
+      throw new AppError(410, "The seat lock expired. Please book again.")
+    }
+  }
+
+  booking.status = "confirmed"
+  booking.payment = payment
+  booking.expiresAt = undefined
+
+  await booking.save()
+  return booking
+}
+
+/**
+ * Confirms a pending booking after an external gateway (SSLCommerz) approves
+ * the payment. Idempotent: replaying the gateway callback returns the booking
+ * that is already confirmed.
+ */
+export async function confirmBookingPayment(
+  bookingId: string,
+  payment: IPayment,
+  expectedAmount?: number,
+): Promise<BookingDocument> {
+  const booking = await Booking.findById(bookingId)
+
+  if (!booking) {
+    throw new AppError(404, "Booking not found")
+  }
+
+  if (booking.status === "confirmed") {
+    return booking
+  }
+
+  if (booking.status !== "pending") {
+    throw new AppError(409, `This booking is ${booking.status}`)
+  }
+
+  if (expectedAmount !== undefined && Math.abs(booking.totalFare - expectedAmount) > 0.01) {
+    throw new AppError(400, "The paid amount does not match the booking fare")
+  }
+
+  if (booking.expiresAt && booking.expiresAt.getTime() <= Date.now()) {
+    await expireBooking(booking)
+    throw new AppError(410, "The seat lock expired before the payment was confirmed")
+  }
+
+  return finalizeBookingPayment(booking, payment)
+}
+
 export async function payBooking(
   bookingId: string,
   userId: string,
@@ -174,31 +256,6 @@ export async function payBooking(
     throw new AppError(410, "The seat lock expired. Please book again.")
   }
 
-  // Move seats from "locked" to "booked" only if all of them are still locked
-  // for this booking (the sweeper may have released them in the meantime).
-  const seatsUpdated = await Trip.updateOne(
-    {
-      _id: booking.trip,
-      seats: {
-        $not: { $elemMatch: { seatNumber: { $in: booking.seatNumbers }, status: { $ne: "locked" } } },
-      },
-    },
-    {
-      $set: {
-        "seats.$[seat].status": "booked",
-        "seats.$[seat].booking": booking._id,
-      },
-      $unset: { "seats.$[seat].lockedUntil": "" },
-    },
-    { arrayFilters: [{ "seat.seatNumber": { $in: booking.seatNumbers } }] },
-  )
-
-  if (seatsUpdated.matchedCount === 0) {
-    await expireBooking(booking)
-    throw new AppError(410, "The seat lock expired. Please book again.")
-  }
-
-  booking.status = "confirmed"
   const methodPrefixes: Record<string, string> = {
     upi: "UPI",
     card: "CARD",
@@ -206,16 +263,15 @@ export async function payBooking(
     wallet: "WALLET",
     cash: "CASH",
   }
-  booking.payment = {
+
+  return finalizeBookingPayment(booking, {
     method: input.method,
+    provider: "demo",
+    status: "paid",
     transactionId: input.transactionId ?? `${methodPrefixes[input.method] ?? "PAY"}-${booking.pnr}`,
     amount: booking.totalFare,
     paidAt: new Date(),
-  }
-  booking.expiresAt = undefined
-
-  await booking.save()
-  return booking
+  })
 }
 
 export async function cancelBooking(

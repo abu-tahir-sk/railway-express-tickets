@@ -47,6 +47,7 @@ export function BookingDetailView({ bookingId, isNew }: { bookingId: string; isN
 
   const [method, setMethod] = useState<PaymentMethod>("upi")
   const [paying, setPaying] = useState(false)
+  const [payingGateway, setPayingGateway] = useState(false)
   const [showCancel, setShowCancel] = useState(false)
   const [cancelReason, setCancelReason] = useState("")
   const [cancelling, setCancelling] = useState(false)
@@ -96,6 +97,32 @@ export function BookingDetailView({ bookingId, isNew }: { bookingId: string; isN
     return () => window.clearInterval(timer)
   }, [booking?.status, booking?.expiresAt])
 
+  useEffect(() => {
+    // SSLCommerz redirects back to /bookings/:id?payment=success|failed|cancelled
+    const params = new URLSearchParams(window.location.search)
+    const outcome = params.get("payment")
+    if (!outcome) return
+
+    const reason = params.get("reason")
+    const simulated = params.get("simulated") === "1"
+
+    if (outcome === "success") {
+      setActionSuccess(
+        simulated
+          ? "Sandbox simulator payment completed. Your seats are confirmed (no real money was charged)."
+          : "Payment received via SSLCommerz. Your seats are confirmed and the e-ticket is ready.",
+      )
+    } else if (outcome === "cancelled") {
+      setActionError("You cancelled the payment on SSLCommerz. Your seats stay held until the timer runs out.")
+    } else if (outcome === "expired") {
+      setActionError(reason || "The payment arrived after the seat lock expired. Please book again.")
+    } else {
+      setActionError(reason || "The payment was not completed. You can try again before the timer runs out.")
+    }
+
+    window.history.replaceState({}, "", window.location.pathname)
+  }, [])
+
   const remainingMs = booking?.expiresAt ? Math.max(0, new Date(booking.expiresAt).getTime() - now) : 0
   const totalSeconds = Math.ceil(remainingMs / 1000)
   const countdown = `${String(Math.floor(totalSeconds / 60)).padStart(2, "0")}:${String(totalSeconds % 60).padStart(2, "0")}`
@@ -125,6 +152,28 @@ export function BookingDetailView({ bookingId, isNew }: { bookingId: string; isN
       }
     } finally {
       setPaying(false)
+    }
+  }
+
+  async function handleGatewayPay() {
+    if (!user || !booking) return
+    setPayingGateway(true)
+    setActionError("")
+    setActionSuccess("")
+
+    try {
+      const response = await api<{ gatewayPageUrl: string; sessionKey: string }>(
+        "/payments/sslcommerz/init",
+        {
+          method: "POST",
+          body: { bookingId: booking._id },
+        },
+      )
+
+      window.location.assign(response.data.gatewayPageUrl)
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : "Could not start the payment. Please try again.")
+      setPayingGateway(false)
     }
   }
 
@@ -379,7 +428,29 @@ export function BookingDetailView({ bookingId, isNew }: { bookingId: string; isN
                   : "Complete the payment before the timer runs out or the seats are released."}
               </p>
 
-              <div className="mt-4 grid grid-cols-2 gap-2">
+              <Button
+                className="mt-4 w-full"
+                size="lg"
+                loading={payingGateway}
+                disabled={lockExpired}
+                onClick={handleGatewayPay}
+              >
+                <ShieldCheck className="size-4" /> Pay {formatMoney(booking.totalFare)} with SSLCommerz
+              </Button>
+
+              <p className="mt-2 text-center text-[11px] text-slate-500">
+                Cards, mobile banking, net banking & wallets · secured by SSLCommerz
+              </p>
+
+              <div className="mt-4 flex items-center gap-3">
+                <span className="h-px flex-1 bg-amber-200" />
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-700/70">
+                  or demo payment
+                </span>
+                <span className="h-px flex-1 bg-amber-200" />
+              </div>
+
+              <div className="mt-3 grid grid-cols-2 gap-2">
                 {PAYMENT_METHODS.map((item) => (
                   <button
                     key={item.value}
@@ -398,16 +469,16 @@ export function BookingDetailView({ bookingId, isNew }: { bookingId: string; isN
               </div>
 
               <Button
-                className="mt-4 w-full"
-                size="lg"
+                variant="outline"
+                className="mt-3 w-full"
                 loading={paying}
                 disabled={lockExpired}
                 onClick={handlePay}
               >
-                <CreditCard className="size-4" /> Pay {formatMoney(booking.totalFare)}
+                <CreditCard className="size-4" /> Simulate {PAYMENT_METHODS.find((item) => item.value === method)?.label ?? "payment"}
               </Button>
 
-              <p className="mt-2 text-center text-[11px] text-slate-400">Demo gateway · no real money is charged</p>
+              <p className="mt-2 text-center text-[11px] text-slate-400">Demo payment · no real money is charged</p>
 
               {showCancel ? (
                 <div className="mt-4 rounded-xl border border-slate-200 bg-white p-3">
@@ -455,6 +526,14 @@ export function BookingDetailView({ bookingId, isNew }: { bookingId: string; isN
                   <dt className="text-slate-500">Method</dt>
                   <dd className="font-semibold text-slate-800">{paymentMethod ?? "—"}</dd>
                 </div>
+                {booking.payment?.provider === "sslcommerz" ? (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-slate-500">Gateway</dt>
+                    <dd className="font-semibold text-slate-800">
+                      SSLCommerz{booking.payment.gatewayMethod ? ` · ${booking.payment.gatewayMethod}` : ""}
+                    </dd>
+                  </div>
+                ) : null}
                 <div className="flex justify-between gap-3">
                   <dt className="text-slate-500">Transaction</dt>
                   <dd className="max-w-[10rem] truncate font-mono text-xs font-semibold text-slate-800">

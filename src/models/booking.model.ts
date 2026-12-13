@@ -11,6 +11,12 @@ export type Gender = (typeof GENDERS)[number]
 export const PAYMENT_METHODS = ["upi", "card", "netbanking", "wallet", "cash"] as const
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
 
+export const PAYMENT_PROVIDERS = ["sslcommerz", "demo"] as const
+export type PaymentProvider = (typeof PAYMENT_PROVIDERS)[number]
+
+export const PAYMENT_STATUSES = ["initiated", "paid", "failed", "cancelled"] as const
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number]
+
 export interface IPassenger {
   name: string
   age: number
@@ -23,7 +29,15 @@ export interface IPassenger {
 
 export interface IPayment {
   method?: PaymentMethod
+  provider?: PaymentProvider
+  status?: PaymentStatus
   transactionId?: string
+  tranId?: string
+  sessionKey?: string
+  valId?: string
+  gatewayPageUrl?: string
+  gatewayTransactionId?: string
+  gatewayMethod?: string
   amount?: number
   paidAt?: Date
   refundedAt?: Date
@@ -66,7 +80,15 @@ const passengerSchema = new Schema<IPassenger>(
 const paymentSchema = new Schema<IPayment>(
   {
     method: { type: String, enum: PAYMENT_METHODS },
+    provider: { type: String, enum: PAYMENT_PROVIDERS },
+    status: { type: String, enum: PAYMENT_STATUSES },
     transactionId: { type: String, trim: true },
+    tranId: { type: String, trim: true },
+    sessionKey: { type: String, trim: true },
+    valId: { type: String, trim: true },
+    gatewayPageUrl: { type: String, trim: true },
+    gatewayTransactionId: { type: String, trim: true },
+    gatewayMethod: { type: String, trim: true },
     amount: { type: Number, min: 0 },
     paidAt: { type: Date },
     refundedAt: { type: Date },

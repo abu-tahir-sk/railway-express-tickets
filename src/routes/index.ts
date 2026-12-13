@@ -3,6 +3,7 @@ import { Router } from "express"
 import adminRoutes from "../modules/admin/admin.routes.js"
 import authRoutes from "../modules/auth/auth.routes.js"
 import bookingRoutes from "../modules/bookings/booking.routes.js"
+import paymentRoutes from "../modules/payments/payment.routes.js"
 import stationRoutes from "../modules/stations/station.routes.js"
 import trainRoutes from "../modules/trains/train.routes.js"
 import tripRoutes from "../modules/trips/trip.routes.js"
@@ -25,6 +26,7 @@ router.use("/stations", stationRoutes)
 router.use("/trains", trainRoutes)
 router.use("/trips", tripRoutes)
 router.use("/bookings", bookingRoutes)
+router.use("/payments", paymentRoutes)
 router.use("/admin", adminRoutes)
 
 export default router

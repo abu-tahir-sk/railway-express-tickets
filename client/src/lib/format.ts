@@ -21,6 +21,18 @@ export const PAYMENT_METHODS = [
   { value: "cash", label: "Pay at station" },
 ] as const
 
+export const PAYMENT_PROVIDER_LABELS: Record<string, string> = {
+  sslcommerz: "SSLCommerz",
+  demo: "Demo gateway",
+}
+
+export const PAYMENT_STATUS_LABELS: Record<string, string> = {
+  initiated: "Initiated",
+  paid: "Paid",
+  failed: "Failed",
+  cancelled: "Cancelled",
+}
+
 export function classLabel(value: string): string {
   return SEAT_CLASS_LABELS[value] ?? value
 }
