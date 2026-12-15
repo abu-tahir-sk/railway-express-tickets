@@ -14,7 +14,7 @@ export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
 export const PAYMENT_PROVIDERS = ["sslcommerz", "demo"] as const
 export type PaymentProvider = (typeof PAYMENT_PROVIDERS)[number]
 
-export const PAYMENT_STATUSES = ["initiated", "paid", "failed", "cancelled"] as const
+export const PAYMENT_STATUSES = ["initiated", "paid", "failed", "cancelled", "refunded"] as const
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number]
 
 export interface IPassenger {

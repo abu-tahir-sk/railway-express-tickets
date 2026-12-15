@@ -16,7 +16,7 @@ router.get("/", (_req, res) => {
     data: {
       name: "Railway Express Tickets API",
       version: "1.0.0",
-      resources: ["auth", "stations", "trains", "trips", "bookings", "admin"],
+      resources: ["auth", "stations", "trains", "trips", "bookings", "payments", "admin"],
     },
   })
 })

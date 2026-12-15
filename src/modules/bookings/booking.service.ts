@@ -26,6 +26,10 @@ async function expireBooking(booking: BookingDocument): Promise<void> {
   if (booking.status !== "pending") return
 
   booking.status = "expired"
+  booking.cancellationReason = booking.cancellationReason ?? "Payment window expired"
+  if (booking.payment?.status === "initiated") {
+    booking.payment.status = "cancelled"
+  }
   await booking.save()
   await releaseSeats(booking.trip, booking.seatNumbers, ["locked"])
 }
@@ -307,6 +311,7 @@ export async function cancelBooking(
   booking.cancellationReason = reason ?? (isAdmin ? "Cancelled by operator" : "Cancelled by passenger")
 
   if (wasConfirmed) {
+    booking.payment.status = "refunded"
     booking.payment.refundedAt = new Date()
   }
 
@@ -377,6 +382,10 @@ export async function getBookingById(
     throw new AppError(403, "You can only view your own bookings")
   }
 
+  if (booking.status === "pending" && booking.expiresAt && booking.expiresAt.getTime() <= Date.now()) {
+    await expireBooking(booking)
+  }
+
   return booking
 }
 
@@ -393,6 +402,10 @@ export async function getBookingByPNR(
 
   if (!isAdmin && booking.user.toString() !== userId) {
     throw new AppError(403, "You can only view your own bookings")
+  }
+
+  if (booking.status === "pending" && booking.expiresAt && booking.expiresAt.getTime() <= Date.now()) {
+    await expireBooking(booking)
   }
 
   return booking

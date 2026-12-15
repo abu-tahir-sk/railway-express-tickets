@@ -1,4 +1,4 @@
-import type { BookingStatus, Role, SeatClass, TrainType } from "./types"
+import type { BookingStatus, PaymentProvider, PaymentStatus, Role, SeatClass, TrainType } from "./types"
 
 const IST_TZ = "Asia/Kolkata"
 
@@ -35,6 +35,19 @@ export const PAYMENT_METHODS = [
   { value: "wallet", label: "Wallet" },
   { value: "cash", label: "Pay at station" },
 ] as const
+
+export const PAYMENT_PROVIDER_LABELS: Record<PaymentProvider, string> = {
+  sslcommerz: "SSLCommerz",
+  demo: "Demo gateway",
+}
+
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
+  initiated: "Initiated",
+  paid: "Paid",
+  failed: "Failed",
+  cancelled: "Cancelled",
+  refunded: "Refunded",
+}
 
 export function classLabel(value: SeatClass): string {
   return SEAT_CLASS_LABELS[value] ?? value

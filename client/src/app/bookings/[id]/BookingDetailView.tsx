@@ -48,6 +48,7 @@ export function BookingDetailView({ bookingId, isNew }: { bookingId: string; isN
   const [method, setMethod] = useState<PaymentMethod>("upi")
   const [paying, setPaying] = useState(false)
   const [payingGateway, setPayingGateway] = useState(false)
+  const [verifying, setVerifying] = useState(false)
   const [showCancel, setShowCancel] = useState(false)
   const [cancelReason, setCancelReason] = useState("")
   const [cancelling, setCancelling] = useState(false)
@@ -128,6 +129,14 @@ export function BookingDetailView({ bookingId, isNew }: { bookingId: string; isN
   const countdown = `${String(Math.floor(totalSeconds / 60)).padStart(2, "0")}:${String(totalSeconds % 60).padStart(2, "0")}`
   const lockExpired = booking?.status === "pending" && remainingMs <= 0
 
+  useEffect(() => {
+    if (!lockExpired || loading) return
+    const timeout = window.setTimeout(() => {
+      void load()
+    }, 500)
+    return () => window.clearTimeout(timeout)
+  }, [lockExpired, loading, load])
+
   async function handlePay() {
     if (!user || !booking) return
     setPaying(true)
@@ -174,6 +183,30 @@ export function BookingDetailView({ bookingId, isNew }: { bookingId: string; isN
     } catch (err) {
       setActionError(err instanceof ApiError ? err.message : "Could not start the payment. Please try again.")
       setPayingGateway(false)
+    }
+  }
+
+  async function handleVerifyGateway() {
+    if (!user || !booking) return
+    setVerifying(true)
+    setActionError("")
+    setActionSuccess("")
+
+    try {
+      const response = await api<{ outcome: string; reason?: string; bookingStatus: string }>(
+        `/payments/sslcommerz/verify/${booking._id}`,
+        { method: "POST" },
+      )
+      await load()
+      if (response.data.outcome === "success") {
+        setActionSuccess("Payment verified with SSLCommerz. Your seats are confirmed!")
+      } else {
+        setActionError(response.data.reason || "Payment is not completed yet.")
+      }
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : "Could not verify the payment status.")
+    } finally {
+      setVerifying(false)
     }
   }
 
@@ -428,6 +461,14 @@ export function BookingDetailView({ bookingId, isNew }: { bookingId: string; isN
                   : "Complete the payment before the timer runs out or the seats are released."}
               </p>
 
+              {!lockExpired && (booking.payment?.status === "failed" || booking.payment?.status === "cancelled") ? (
+                <p className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                  {booking.payment.status === "cancelled"
+                    ? "Your previous payment attempt was cancelled. You can retry below."
+                    : "Your previous payment attempt failed. You can retry below."}
+                </p>
+              ) : null}
+
               <Button
                 className="mt-4 w-full"
                 size="lg"
@@ -441,6 +482,20 @@ export function BookingDetailView({ bookingId, isNew }: { bookingId: string; isN
               <p className="mt-2 text-center text-[11px] text-slate-500">
                 Cards, mobile banking, net banking & wallets · secured by SSLCommerz
               </p>
+
+              {booking.payment?.provider === "sslcommerz" &&
+              booking.payment?.status === "initiated" &&
+              booking.payment?.sessionKey !== "LOCAL-SIMULATOR" ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-2.5 w-full"
+                  loading={verifying}
+                  onClick={handleVerifyGateway}
+                >
+                  Check SSLCommerz payment status
+                </Button>
+              ) : null}
 
               <div className="mt-4 flex items-center gap-3">
                 <span className="h-px flex-1 bg-amber-200" />
@@ -600,10 +655,15 @@ export function BookingDetailView({ bookingId, isNew }: { bookingId: string; isN
               <p className="mt-1 text-xs leading-relaxed text-slate-500">
                 {booking.status === "cancelled"
                   ? booking.payment?.refundedAt
-                    ? "Your payment has been marked as refunded (demo)."
+                    ? `Your payment has been marked as refunded${booking.payment.provider === "demo" ? " (demo)" : ""} on ${formatDateTime(booking.payment.refundedAt)}.`
                     : "No payment was taken for this booking."
                   : "The payment window closed before payment was received."}
               </p>
+              {booking.status === "cancelled" && booking.payment?.transactionId ? (
+                <p className="mt-2 font-mono text-[11px] text-slate-500">
+                  Txn: {booking.payment.transactionId}
+                </p>
+              ) : null}
               <Link
                 href={`/trips?from=${trip.from.code}&to=${trip.to.code}`}
                 className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-xl bg-brand-700 text-sm font-semibold text-white transition hover:bg-brand-800"

@@ -5,6 +5,8 @@ export type SeatStatus = "available" | "locked" | "booked"
 export type BookingStatus = "pending" | "confirmed" | "cancelled" | "expired"
 export type Gender = "male" | "female" | "other"
 export type PaymentMethod = "upi" | "card" | "netbanking" | "wallet" | "cash"
+export type PaymentProvider = "sslcommerz" | "demo"
+export type PaymentStatus = "initiated" | "paid" | "failed" | "cancelled" | "refunded"
 export type Role = "passenger" | "operator" | "admin"
 
 export const ROLES: Role[] = ["passenger", "operator", "admin"]
@@ -108,8 +110,8 @@ export interface Passenger {
 
 export interface Payment {
   method?: PaymentMethod
-  provider?: "sslcommerz" | "demo"
-  status?: "initiated" | "paid" | "failed" | "cancelled"
+  provider?: PaymentProvider
+  status?: PaymentStatus
   transactionId?: string
   tranId?: string
   sessionKey?: string
@@ -164,6 +166,26 @@ export interface DashboardStats {
   bookings: { total: number; pending: number; confirmed: number; cancelled: number; expired: number }
   revenue: { total: number; currency: string }
   recentBookings: RecentBooking[]
+}
+
+export interface PaymentStats {
+  currency: string
+  totalCollected: number
+  totalRefunded: number
+  netRevenue: number
+  successRate: number
+  counts: {
+    total: number
+    paid: number
+    refunded: number
+    initiated: number
+    failed: number
+    cancelled: number
+  }
+  byProvider: {
+    sslcommerz: number
+    demo: number
+  }
 }
 
 export interface PaginationMeta {

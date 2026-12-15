@@ -25,10 +25,27 @@ async function sweepExpiredLocks(): Promise<void> {
     )
   }
 
-  await Booking.updateMany(
-    { status: "pending", expiresAt: { $lt: now } },
-    { $set: { status: "expired" } },
-  )
+  await Promise.all([
+    Booking.updateMany(
+      { status: "pending", expiresAt: { $lt: now }, "payment.status": "initiated" },
+      {
+        $set: {
+          status: "expired",
+          "payment.status": "cancelled",
+          cancellationReason: "Payment window expired",
+        },
+      },
+    ),
+    Booking.updateMany(
+      { status: "pending", expiresAt: { $lt: now } },
+      {
+        $set: {
+          status: "expired",
+          cancellationReason: "Payment window expired",
+        },
+      },
+    ),
+  ])
 }
 
 export function startSeatLockSweeper(intervalMs = 60_000): () => void {

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useState, type ReactNode } from "react"
 import {
   CalendarDays,
+  CreditCard,
   ExternalLink,
   LayoutDashboard,
   LogOut,
@@ -47,7 +48,10 @@ const navSections: { label: string; items: NavItem[] }[] = [
   },
   {
     label: "Operations",
-    items: [{ href: "/bookings", label: "Bookings", icon: Ticket, roles: ["admin", "operator"] }],
+    items: [
+      { href: "/bookings", label: "Bookings", icon: Ticket, roles: ["admin", "operator"] },
+      { href: "/payments", label: "Payments", icon: CreditCard, roles: ["admin", "operator"] },
+    ],
   },
   {
     label: "Administration",

@@ -17,6 +17,7 @@ const envSchema = z.object({
   SSLCOMMERZ_STORE_ID: z.string().default("testbox"),
   SSLCOMMERZ_STORE_PASSWORD: z.string().default("qwerty"),
   SSLCOMMERZ_SANDBOX: z.enum(["true", "false"]).default("true"),
+  SSLCOMMERZ_CURRENCY: z.string().trim().toUpperCase().default("INR"),
   ADMIN_NAME: z.string().default("System Admin"),
   ADMIN_EMAIL: z.string().email().default("admin@railway.test"),
   ADMIN_PASSWORD: z.string().min(8).default("Admin@12345"),

@@ -31,6 +31,7 @@ export const PAYMENT_STATUS_LABELS: Record<string, string> = {
   paid: "Paid",
   failed: "Failed",
   cancelled: "Cancelled",
+  refunded: "Refunded",
 }
 
 export function classLabel(value: string): string {

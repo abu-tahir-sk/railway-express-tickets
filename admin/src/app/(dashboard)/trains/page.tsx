@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { Pencil, Plus, Power, Search, TrainFront, Trash2 } from "lucide-react"
+import { Pencil, Plus, Power, Search, Ticket, TrainFront, Trash2 } from "lucide-react"
 
 import { api, ApiError, buildQuery } from "@/lib/api"
 import { useAuth } from "@/lib/auth-context"
@@ -370,6 +370,15 @@ export default function TrainsPage() {
                       </td>
                       <td>
                         <div className="flex items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            onClick={() => router.push(`/trains/${train._id}/tickets`)}
+                            className="grid size-8 place-items-center rounded-lg text-slate-500 transition hover:bg-brand-50 hover:text-brand-800"
+                            aria-label={`View tickets for ${train.name}`}
+                            title="View tickets"
+                          >
+                            <Ticket className="size-4" />
+                          </button>
                           {canManage ? (
                             <>
                               <button

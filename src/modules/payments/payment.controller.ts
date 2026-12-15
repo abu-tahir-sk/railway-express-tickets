@@ -1,10 +1,57 @@
 import type { Request, Response } from "express"
+import { isValidObjectId } from "mongoose"
 
 import { sendSuccess } from "../../utils/apiResponse.js"
 import { asyncHandler } from "../../utils/asyncHandler.js"
 import { AppError } from "../../utils/AppError.js"
 import * as paymentService from "./payment.service.js"
-import type { InitPaymentInput } from "./payment.schema.js"
+import type { InitPaymentInput, ListPaymentsInput, LocalActionInput } from "./payment.schema.js"
+
+export const listMine = asyncHandler(async (req: Request, res: Response) => {
+  const query = req.query as unknown as ListPaymentsInput
+  const { items, meta } = await paymentService.listMyPayments(req.user!.id, query)
+  return sendSuccess(res, items, 200, meta)
+})
+
+export const myStats = asyncHandler(async (req: Request, res: Response) => {
+  const data = await paymentService.getPaymentStats(req.user!.id)
+  return sendSuccess(res, data)
+})
+
+export const listAll = asyncHandler(async (req: Request, res: Response) => {
+  const query = req.query as unknown as ListPaymentsInput
+  const { items, meta } = await paymentService.listAllPayments(query)
+  return sendSuccess(res, items, 200, meta)
+})
+
+export const stats = asyncHandler(async (_req: Request, res: Response) => {
+  const data = await paymentService.getPaymentStats()
+  return sendSuccess(res, data)
+})
+
+export const verify = asyncHandler(async (req: Request, res: Response) => {
+  const { bookingId } = req.params
+
+  if (!isValidObjectId(bookingId)) {
+    throw new AppError(404, "Booking not found")
+  }
+
+  const isStaff = req.user?.role === "admin" || req.user?.role === "operator"
+  const data = await paymentService.verifySslcommerzBookingPayment(bookingId, req.user!.id, isStaff)
+  return sendSuccess(res, data)
+})
+
+export const getByBookingId = asyncHandler(async (req: Request, res: Response) => {
+  const { bookingId } = req.params
+
+  if (!isValidObjectId(bookingId)) {
+    throw new AppError(404, "Booking not found")
+  }
+
+  const isStaff = req.user?.role === "admin" || req.user?.role === "operator"
+  const data = await paymentService.getPaymentByBookingId(bookingId, req.user!.id, isStaff)
+  return sendSuccess(res, data)
+})
 
 export const init = asyncHandler(async (req: Request, res: Response) => {
   const { bookingId } = req.body as InitPaymentInput
@@ -103,6 +150,7 @@ export const localCheckout = asyncHandler(async (req: Request, res: Response) =>
       button { border: 0; border-radius: 12px; padding: 13px 16px; font-size: 15px; font-weight: 700;
         cursor: pointer; }
       .pay { background: #15803d; color: #fff; }
+      .fail { background: #dc2626; color: #fff; }
       .cancel { background: #f1f5f9; color: #475569; }
       .foot { margin: 14px 0 0; text-align: center; font-size: 11px; color: #94a3b8; }
     </style>
@@ -125,6 +173,10 @@ export const localCheckout = asyncHandler(async (req: Request, res: Response) =>
           <input type="hidden" name="tran_id" value="${escapeHtml(tranId)}" />
           <button class="pay" type="submit">Pay ₹${checkout.amount.toLocaleString("en-IN")} (simulate)</button>
         </form>
+        <form class="actions" method="post" action="/api/v1/payments/sslcommerz/local-fail">
+          <input type="hidden" name="tran_id" value="${escapeHtml(tranId)}" />
+          <button class="fail" type="submit">Simulate failure</button>
+        </form>
         <form class="actions" method="post" action="/api/v1/payments/sslcommerz/local-cancel">
           <input type="hidden" name="tran_id" value="${escapeHtml(tranId)}" />
           <button class="cancel" type="submit">Cancel payment</button>
@@ -143,10 +195,24 @@ export const localCheckout = asyncHandler(async (req: Request, res: Response) =>
 })
 
 export const localPay = asyncHandler(async (req: Request, res: Response) => {
-  const tranId = String(req.body.tran_id ?? "")
+  const { tran_id: tranId } = req.body as LocalActionInput
 
   try {
-    const result = await paymentService.completeLocalPayment(tranId)
+    const result = await paymentService.completeLocalPayment(tranId, req.user!.id, req.user?.role === "admin")
+    const url = new URL(paymentService.clientBookingUrl(result.bookingId ?? "", result))
+    url.searchParams.set("simulated", "1")
+    return res.redirect(303, url.toString())
+  } catch (error) {
+    const reason = error instanceof AppError ? error.message : "The simulated payment failed"
+    return res.redirect(303, paymentService.clientBookingsUrl({ outcome: "failed", reason }))
+  }
+})
+
+export const localFail = asyncHandler(async (req: Request, res: Response) => {
+  const { tran_id: tranId } = req.body as LocalActionInput
+
+  try {
+    const result = await paymentService.failLocalPayment(tranId, req.user!.id, req.user?.role === "admin")
     const url = new URL(paymentService.clientBookingUrl(result.bookingId ?? "", result))
     url.searchParams.set("simulated", "1")
     return res.redirect(303, url.toString())
@@ -157,10 +223,10 @@ export const localPay = asyncHandler(async (req: Request, res: Response) => {
 })
 
 export const localCancel = asyncHandler(async (req: Request, res: Response) => {
-  const tranId = String(req.body.tran_id ?? "")
+  const { tran_id: tranId } = req.body as LocalActionInput
 
   try {
-    const result = await paymentService.cancelLocalPayment(tranId)
+    const result = await paymentService.cancelLocalPayment(tranId, req.user!.id, req.user?.role === "admin")
     return res.redirect(303, paymentService.clientBookingUrl(result.bookingId ?? "", result))
   } catch (error) {
     const reason = error instanceof AppError ? error.message : "The simulated payment could not be cancelled"
