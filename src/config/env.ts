@@ -21,6 +21,7 @@ const envSchema = z.object({
   ADMIN_NAME: z.string().default("System Admin"),
   ADMIN_EMAIL: z.string().email().default("admin@railway.test"),
   ADMIN_PASSWORD: z.string().min(8).default("Admin@12345"),
+  GEMINI_API_KEY: z.string().trim().optional(),
 })
 
 const parsed = envSchema.safeParse(process.env)

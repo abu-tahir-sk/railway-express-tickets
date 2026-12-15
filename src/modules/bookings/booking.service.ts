@@ -352,6 +352,13 @@ export async function listAllBookings(
     filter.pnr = input.pnr
   }
 
+  if (input.tripId) {
+    filter.trip = input.tripId
+  } else if (input.trainId) {
+    const trips = await Trip.find({ train: input.trainId }).select("_id")
+    filter.trip = { $in: trips.map((trip) => trip._id) }
+  }
+
   const skip = (input.page - 1) * input.limit
 
   const [items, total] = await Promise.all([

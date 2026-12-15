@@ -40,6 +40,8 @@ export const cancelBookingSchema = z.object({
 export const listBookingsSchema = z.object({
   status: z.enum(BOOKING_STATUSES).optional(),
   pnr: z.string().trim().toUpperCase().max(12).optional(),
+  trainId: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid train id").optional(),
+  tripId: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid trip id").optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(10),
 })

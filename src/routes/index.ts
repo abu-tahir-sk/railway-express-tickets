@@ -1,6 +1,7 @@
 import { Router } from "express"
 
 import adminRoutes from "../modules/admin/admin.routes.js"
+import aiRoutes from "../modules/ai/ai.routes.js"
 import authRoutes from "../modules/auth/auth.routes.js"
 import bookingRoutes from "../modules/bookings/booking.routes.js"
 import paymentRoutes from "../modules/payments/payment.routes.js"
@@ -16,7 +17,7 @@ router.get("/", (_req, res) => {
     data: {
       name: "Railway Express Tickets API",
       version: "1.0.0",
-      resources: ["auth", "stations", "trains", "trips", "bookings", "payments", "admin"],
+      resources: ["auth", "stations", "trains", "trips", "bookings", "payments", "ai", "admin"],
     },
   })
 })
@@ -27,6 +28,7 @@ router.use("/trains", trainRoutes)
 router.use("/trips", tripRoutes)
 router.use("/bookings", bookingRoutes)
 router.use("/payments", paymentRoutes)
+router.use("/ai", aiRoutes)
 router.use("/admin", adminRoutes)
 
 export default router
